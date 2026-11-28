@@ -603,89 +603,17 @@ pcall(function()
     end)
 end)
 
--- 配套脚本客户端协议：接收方必须运行本脚本，且通过等级校验后才会执行。
--- 注意：这是自愿客户端响应，不是服务器踢人权限，也不能影响未运行配套脚本的玩家。
-local LEAVE_REQUEST_PREFIX = "[KUAN_LEAVE_REQUEST]"
-local BLACKOUT_REQUEST_PREFIX = "[KUAN_BLACKOUT]"
-local RESTORE_REQUEST_PREFIX = "[KUAN_RESTORE]"
-local blackoutGui = nil
-
--- 接收离开请求：目标客户端必须运行兼容脚本；只允许更高等级测试官/作者请求更低等级用户。
-pcall(function()
-    TextChatService.MessageReceived:Connect(function(message)
-        local source = message.TextSource
-        if not source or source.UserId == LocalPlayer.UserId then return end
-        local text = tostring(message.Text or "")
-        if text:sub(1, #LEAVE_REQUEST_PREFIX) ~= LEAVE_REQUEST_PREFIX then return end
-        local targetId, senderId = text:sub(#LEAVE_REQUEST_PREFIX + 1):match("^(%d+):(%d+)$")
-        if not targetId or tonumber(targetId) ~= LocalPlayer.UserId then return end
-        if tonumber(senderId) ~= source.UserId then return end
-        local sender = Players:GetPlayerByUserId(source.UserId)
-        if not sender then return end
-        local senderRank, myRank = getRank(sender.Name), getRank(LocalPlayer.Name)
-        if senderRank < 2 or senderRank <= myRank then return end
-        LocalPlayer:Kick("你已接受 " .. sender.Name .. " 发出的离开游戏请求。")
+-- 跨玩家控制能力说明：纯客户端脚本没有可信的客户端间控制通道。
+-- 不再监听聊天消息来触发踢人/黑屏，也不发送会被过滤的伪协议。
+-- 本文件保留对应管理入口，但点击时会明确提示能力边界，不伪报成功。
+local function notifyClientOnlyLimitation(title, detail)
+    local message = detail or "此功能需要游戏服务器授权的管理接口；当前脚本只有客户端权限，因此没有执行，也没有发送聊天指令。"
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = title or "当前环境不支持", Text = message, Duration = 7
+        })
     end)
-end)
-
-local function setLocalBlackout(enabled)
-    local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui")
-    if enabled then
-        if blackoutGui and blackoutGui.Parent then return end
-        blackoutGui = Instance.new("ScreenGui")
-        blackoutGui.Name = "KuanScriptBlackout"
-        blackoutGui.IgnoreGuiInset = true
-        blackoutGui.DisplayOrder = 1000000
-        blackoutGui.ResetOnSpawn = false
-        local frame = Instance.new("Frame")
-        frame.Name = "Blackout"
-        frame.Size = UDim2.fromScale(1, 1)
-        frame.Position = UDim2.fromScale(0, 0)
-        frame.BackgroundColor3 = Color3.new(0, 0, 0)
-        frame.BorderSizePixel = 0
-        frame.Parent = blackoutGui
-        blackoutGui.Parent = playerGui
-    elseif blackoutGui then
-        blackoutGui:Destroy()
-        blackoutGui = nil
-    end
-end
-
-pcall(function()
-    TextChatService.MessageReceived:Connect(function(message)
-        local source = message.TextSource
-        if not source or source.UserId == LocalPlayer.UserId then return end
-        local text = tostring(message.Text or "")
-        local prefix, enabled
-        if text:sub(1, #BLACKOUT_REQUEST_PREFIX) == BLACKOUT_REQUEST_PREFIX then
-            prefix, enabled = BLACKOUT_REQUEST_PREFIX, true
-        elseif text:sub(1, #RESTORE_REQUEST_PREFIX) == RESTORE_REQUEST_PREFIX then
-            prefix, enabled = RESTORE_REQUEST_PREFIX, false
-        else
-            return
-        end
-        local targetId, senderId = text:sub(#prefix + 1):match("^(%d+):(%d+)$")
-        if not targetId or tonumber(targetId) ~= LocalPlayer.UserId or tonumber(senderId) ~= source.UserId then return end
-        local sender = Players:GetPlayerByUserId(source.UserId)
-        if not sender then return end
-        local senderRank, myRank = getRank(sender.Name), getRank(LocalPlayer.Name)
-        if senderRank < 2 or senderRank <= myRank then return end
-        setLocalBlackout(enabled)
-    end)
-end)
-
-local function sendKuanProtocol(prefix, target, title)
-    if not target then return false end
-    local channels = TextChatService:FindFirstChild("TextChannels")
-    local channel = channels and (channels:FindFirstChild("RBXGeneral") or channels:FindFirstChildWhichIsA("TextChannel"))
-    if not channel then
-        pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = title, Text = "聊天频道不可用，无法发送请求。", Duration = 4}) end)
-        return false
-    end
-    local payload = prefix .. tostring(target.UserId) .. ":" .. tostring(LocalPlayer.UserId)
-    local ok, err = pcall(function() channel:SendAsync(payload) end)
-    if not ok then warn("[款脚本] 协议消息发送失败: " .. tostring(err)) end
-    return ok
+    warn("[款脚本] " .. tostring(title or "当前环境不支持") .. "：" .. message)
 end
 
 local function updateVoidProtection()
@@ -1310,11 +1238,11 @@ do
             end
         })
 
-        -- 请求目标离开：按钮仅发送普通 @用户名聊天提醒，不会自动踢出目标。
+        -- 踢人入口：只检查目标和权限，不发送聊天消息、不伪装执行成功。
         local leaveRequestTarget = ""
         local sectionLeaveRequest = tabPerm:Section({
             Name = "请求玩家离开",
-            SubName = "对方运行配套脚本时自动同意",
+            SubName = "客户端无法强制其他玩家离开；点击会明确提示，不会伪报成功",
             Logo = "83701039519151",
             Collapsible = true,
             Collapsed = true
@@ -1325,7 +1253,7 @@ do
             Callback = function(v) leaveRequestTarget = tostring(v or ""):gsub("^%s+", ""):gsub("%s+$", "") end
         })
         sectionLeaveRequest:Button({
-            Name = "发送离开请求",
+            Name = "检查踢人功能",
             Callback = function()
                 if leaveRequestTarget == "" then
                     pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "请求玩家离开", Text = "请先输入用户名。", Duration = 4}) end)
@@ -1340,16 +1268,15 @@ do
                     pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "请求玩家离开", Text = "只能请求等级低于自己的玩家。", Duration = 4}) end)
                     return
                 end
-                local ok = sendKuanProtocol(LEAVE_REQUEST_PREFIX, target, "请求玩家离开")
-                pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "请求玩家离开", Text = ok and ("已向 " .. target.Name .. " 发送配套脚本离开请求；对方必须运行兼容版本。") or "发送失败，请检查聊天权限。", Duration = 5}) end)
+                notifyClientOnlyLimitation("无法踢出其他玩家", "已找到目标 " .. target.Name .. "，但客户端脚本不能让另一名玩家退出服务器。未发送聊天消息，也未执行踢人。需要游戏服务器端授权。")
             end
         })
 
-        -- 黑屏与恢复按钮仅发送普通 @用户名聊天提醒，不会控制目标屏幕。
+        -- 黑屏/恢复入口：保留界面，但不发送聊天伪指令。
         local blackoutTargetName = ""
         local sectionBlackout = tabPerm:Section({
             Name = "玩家屏幕管理",
-            SubName = "对方运行兼容版本且等级校验通过时才响应",
+            SubName = "跨玩家屏幕控制需要游戏服务器授权；当前版本不会发送聊天伪指令",
             Logo = "83701039519151",
             Collapsible = true,
             Collapsed = true
@@ -1359,7 +1286,7 @@ do
             Placeholder = "请输入准确用户名",
             Callback = function(v) blackoutTargetName = tostring(v or ""):gsub("^%s+", ""):gsub("%s+$", "") end
         })
-        local function sendScreenCommand(prefix, title)
+        local function sendScreenCommand(title)
             if blackoutTargetName == "" then
                 pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = title, Text = "请先输入用户名。", Duration = 4}) end)
                 return
@@ -1373,11 +1300,10 @@ do
                 pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = title, Text = "只能操作等级低于自己的玩家。", Duration = 4}) end)
                 return
             end
-            local ok = sendKuanProtocol(prefix, target, title)
-            pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = title, Text = ok and ("已向 " .. target.Name .. " 发送配套脚本请求；对方必须运行兼容版本。") or "发送失败，请检查聊天权限。", Duration = 5}) end)
+            notifyClientOnlyLimitation(title, "已找到目标 " .. target.Name .. "，但客户端脚本不能修改另一名玩家的屏幕。未发送聊天消息，也未执行操作。需要游戏服务器授权的客户端效果。")
         end
-        sectionBlackout:Button({Name = "请求对方黑屏", Callback = function() sendScreenCommand(BLACKOUT_REQUEST_PREFIX, "请求黑屏") end})
-        sectionBlackout:Button({Name = "请求对方恢复屏幕", Callback = function() sendScreenCommand(RESTORE_REQUEST_PREFIX, "恢复屏幕") end})
+        sectionBlackout:Button({Name = "请求对方黑屏", Callback = function() sendScreenCommand("请求黑屏") end})
+        sectionBlackout:Button({Name = "请求对方恢复屏幕", Callback = function() sendScreenCommand("恢复屏幕") end})
 
         -- 黑名单管理：本地保存并在本机启动脚本时检查；不具备跨客户端同步能力。
         local blacklistInputName = ""
