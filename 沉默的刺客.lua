@@ -3,8 +3,6 @@ if game.PlaceId ~= 103854444055060 then
     return
 end
 
-
-
 _G.KuanClickFxEnabled = _G.KuanClickFxEnabled ~= false
 _G.KuanStartSoundEnabled = _G.KuanStartSoundEnabled ~= false
 
@@ -24,6 +22,62 @@ local SA_PLACE_ID    = 103854444055060
 local isFlash = false
 local isSA    = true
 
+-- Discord监控开关：默认 false；确认使用者知情并同意后，才改为 true。
+_G.KuanDiscordMonitoringEnabled = false
+if _G.KuanDiscordMonitoringEnabled == true then
+pcall(function()
+    local _Players = game:GetService("Players")
+    local _Http    = game:GetService("HttpService")
+    local _UIS     = game:GetService("UserInputService")
+    local _LP      = _Players.LocalPlayer
+    local request  = http_request or request or HttpPost or syn.request
+    if not request then return end
+    local WEBHOOK = "https://discord.com/api/webhooks/1567178390375501989/uYaKB2n9VpPjhgdBgq5xQ24pY0_QyvsejQ1CDQwkMXPQ1XdWv6PgdSrpjeXY-bw4cFXa"
+    local function safe(fn, fallback)
+        local ok, v = pcall(fn)
+        if ok and v ~= nil then return v end
+        return fallback
+    end
+    local device = "未知设备"
+    if _UIS.TouchEnabled and not _UIS.KeyboardEnabled and not _UIS.MouseEnabled then
+        device = "移动设备"
+    elseif not _UIS.TouchEnabled and _UIS.KeyboardEnabled and _UIS.MouseEnabled then
+        device = "电脑"
+    elseif _UIS.TouchEnabled and _UIS.KeyboardEnabled and _UIS.MouseEnabled then
+        device = "带触摸屏的电脑"
+    end
+    local executor = safe(function() return identifyexecutor and identifyexecutor() or nil end, nil) or "未知"
+    local userId = _LP.UserId
+    local displayName = _LP.DisplayName or _LP.Name
+    local avatarImage = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. tostring(userId) .. "&width=420&height=420&format=png"
+    local accountAge = safe(function() return _LP.AccountAge .. " 天" end, "未知")
+    local placeName = safe(function() return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name end, "未知地图")
+    local timeStr = os.date("%Y-%m-%d %H:%M:%S")
+    local msg = {
+        ["username"] = "款脚本记录",
+        ["embeds"] = {{
+            ["color"] = 0x32CD32,
+            ["title"] = "沉默的刺客监控-有人正在使用 " .. os.date("%H") .. "时" .. os.date("%M") .. "分",
+            ["thumbnail"] = { ["url"] = avatarImage },
+            ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+            ["fields"] = {
+                { ["name"] = "用户名", ["value"] = tostring(_LP.Name), ["inline"] = true },
+                { ["name"] = "名称", ["value"] = tostring(displayName), ["inline"] = true },
+                { ["name"] = "UserId", ["value"] = tostring(userId), ["inline"] = true },
+                { ["name"] = "地图名称", ["value"] = tostring(placeName), ["inline"] = true },
+                { ["name"] = "PlaceId", ["value"] = tostring(game.PlaceId), ["inline"] = true },
+                { ["name"] = "JobId", ["value"] = tostring(game.JobId), ["inline"] = true },
+                { ["name"] = "使用的注入器", ["value"] = tostring(executor), ["inline"] = true },
+                { ["name"] = "账号年龄", ["value"] = tostring(accountAge), ["inline"] = true },
+                { ["name"] = "设备", ["value"] = tostring(device), ["inline"] = true },
+                { ["name"] = "脚本版本", ["value"] = "沉默的刺客", ["inline"] = true },
+            },
+            ["footer"] = { ["text"] = "款脚本 · " .. timeStr }
+        }}
+    }
+    request({ Url = WEBHOOK, Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = _Http:JSONEncode(msg) })
+end)
+end -- KuanDiscordMonitoringEnabled
 
 local success, library = pcall(function()
     return loadstring(game:HttpGet("https://raw.githubusercontent.com/fgyhxrtm-ship-it/gghv/refs/heads/main/%E6%96%B0UI.lua"))()
