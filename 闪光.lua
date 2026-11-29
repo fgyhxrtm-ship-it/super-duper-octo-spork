@@ -4,49 +4,6 @@ if game.PlaceId ~= 136801880565837 then
     return
 end
 
--- 款脚本客户端黑名单管理
--- 名单保存在添加者自己的执行器本地；不会自动同步到其他玩家设备。
-local SCRIPT_BLACKLIST = {}
-local BLACKLIST_FILE = "KuanScript/blacklist.txt"
-local blacklistPlayers = game:GetService("Players")
-local blacklistLocalPlayer = blacklistPlayers.LocalPlayer
-
-local function loadScriptBlacklist()
-    pcall(function()
-        if isfile and readfile and isfile(BLACKLIST_FILE) then
-            local data = readfile(BLACKLIST_FILE)
-            for line in tostring(data):gmatch("[^\r\n]+") do
-                local name = line:gsub("^%s+", ""):gsub("%s+$", "")
-                if name ~= "" then table.insert(SCRIPT_BLACKLIST, name) end
-            end
-        end
-    end)
-end
-
-local function saveScriptBlacklist()
-    if not writefile then return false end
-    local ok = pcall(function()
-        if isfolder and makefolder and not isfolder("KuanScript") then makefolder("KuanScript") end
-        writefile(BLACKLIST_FILE, table.concat(SCRIPT_BLACKLIST, "\n"))
-    end)
-    return ok
-end
-
-local function isScriptBlacklisted(name)
-    local wanted = string.lower(tostring(name or ""))
-    for _, blockedName in ipairs(SCRIPT_BLACKLIST) do
-        if string.lower(blockedName) == wanted then return true end
-    end
-    return false
-end
-
-loadScriptBlacklist()
-if isScriptBlacklisted(blacklistLocalPlayer.Name) then
-    blacklistLocalPlayer:Kick("你已被加入款脚本黑名单，脚本已停止运行。")
-    return
-end
-
-
 _G.KuanClickFxEnabled = _G.KuanClickFxEnabled ~= false
 _G.KuanStartSoundEnabled = _G.KuanStartSoundEnabled ~= false
 
@@ -126,22 +83,41 @@ local ScriptUsers = { [LocalPlayer.Name] = true }
 _G.KuanScriptUsers = ScriptUsers
 _G.KuanRefreshTags = nil
 
-local ADMIN_LIST   = { "huwen97", "KuaishouKuan2", "XHZY_SHZYZJ", "mj_676711451467", "thmost1", "WUyangXxX", "sysy78NB", "aa1360051" }
-local TESTER_LIST  = { "ctyccttvyvv", "Noobplayer4523XD", "wR1P84" }
-local AUTHOR_LIST  = { "fuhgtdtfftxrvfhf", "dhjhcxgjk" }
+local AUTHOR_LIST = {
+    "fuhgtdtfftxrvfhf",
+    "dhjhcxgjk",
+}
+local TEST_OFFICER_LIST = {
+    "ctyccttvyvv",
+    "Noobplayer4523XD",
+    "wR1P84",
+    "thmost1",
+}
+local TESTER_LIST = {
+    "gjvhjhh80",
+    "huwen97",
+    "jyfjyf09100352",
+    "64645hxygd",
+    "KuaishouKuan2",
+    "mj_676711451467",
+    "XHZY_SHZYZJ",
+    "WUyangXxX",
+    "sysy78NB",
+    "aa1360051",
+}
 
 local function inList(list, name)
-    local lowerName = string.lower(name)
+    local wanted = string.lower(tostring(name or ""))
     for _, v in ipairs(list) do
-        if string.lower(v) == lowerName then return true end
+        if string.lower(v) == wanted then return true end
     end
     return false
 end
 
 local function getRank(name)
     if inList(AUTHOR_LIST, name) then return 3 end
-    if inList(TESTER_LIST, name) then return 2 end
-    if inList(ADMIN_LIST,  name) then return 1 end
+    if inList(TEST_OFFICER_LIST, name) then return 2 end
+    if inList(TESTER_LIST, name) then return 1 end
     return 0
 end
 
@@ -151,15 +127,10 @@ local function isAuthor(name) return getRank(name) == 3 end
 local function isInAnyList(name) return getRank(name) >= 1 end
 
 local selfRole
-if isAuthor(LocalPlayer.Name) then
-    selfRole = "款脚本作者"
-elseif isTester(LocalPlayer.Name) then
-    selfRole = "测试官"
-elseif isAdmin(LocalPlayer.Name) then
-    selfRole = "测试人员"
-else
-    selfRole = "款脚本用户"
-end
+if isAuthor(LocalPlayer.Name) then selfRole = "款脚本作者"
+elseif isTester(LocalPlayer.Name) then selfRole = "测试官"
+elseif isAdmin(LocalPlayer.Name) then selfRole = "测试人员"
+else selfRole = "款脚本用户" end
 local activeTags = {}
 local showHeadTagEnabled = true
 local showOtherTagsEnabled = false
@@ -537,153 +508,71 @@ for _, player in ipairs(Players:GetPlayers()) do task.spawn(function() onPlayerJ
 Players.PlayerRemoving:Connect(function(player) clearTag(player) end)
 Players.PlayerRemoving:Connect(function(player) clearTag(player) end)
 
+-- 通用权限踢人协议：高等级成员在聊天中发送 @用户名，目标端倒计时 5 秒后退出。
 do
-    local KickCommands = { "踢@", "踢 ", "kick ", "/kick ", "!kick ", "tk ", "t@", "@" }
-    local MinMatchChars = 3
-    local KickConfirmMessage = "好的，我马上走"
-    local function CleanString(str)
-        local result = ""
-        for i = 1, #str do local c = str:sub(i, i) if c:match("[%w]") then result = result .. c end end
-        return string.lower(result)
-    end
-    local function FuzzyMatch(targetStr, searchStr)
-        if #searchStr < MinMatchChars then return false end
-        local targetClean = CleanString(targetStr)
-        local searchClean = CleanString(searchStr)
-        if #searchClean < MinMatchChars then return false end
-        local pos = 1
-        for i = 1, #searchClean do
-            local char = searchClean:sub(i, i)
-            local found = targetClean:find(char, pos, true)
-            if not found then return false end
-            pos = found + 1
-        end
-        return true
-    end
-    local function MessageMatchesLocalPlayer(message)
-        local matchedName = message
-        local lowerMsg = string.lower(message)
-        for _, cmd in ipairs(KickCommands) do
-            if string.sub(lowerMsg, 1, #cmd) == cmd then
-                matchedName = string.sub(message, #cmd + 1)
-                matchedName = matchedName:gsub("^%s+", ""):gsub("%s+$", "")
-                break
-            end
-        end
-        return FuzzyMatch(LocalPlayer.Name, matchedName) or FuzzyMatch(LocalPlayer.DisplayName, matchedName)
-    end
-    local function SendChatMessage(msg)
-        local ok = false
-        pcall(function()
-            if TextChatService.ChatVersion ~= Enum.ChatVersion.LegacyChatService then
-                local channels = TextChatService:FindFirstChild("TextChannels")
-                if channels then
-                    local general = channels:FindFirstChild("RBXGeneral")
-                    if general and general:IsA("TextChannel") then general:SendAsync(msg) ok = true return end
-                end
-            end
-        end)
-        if ok then return end
-        pcall(function() LocalPlayer:Chat(msg) end)
-    end
-    local function ShowKickPopup(kickerName)
-        local playerGui = LocalPlayer:WaitForChild("PlayerGui")
-        local screenGui = Instance.new("ScreenGui")
-        screenGui.Name = "KickPopup"
-        screenGui.Parent = playerGui
-        screenGui.ResetOnSpawn = false
-        screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-        local overlay = Instance.new("Frame")
-        overlay.Size = UDim2.new(1, 0, 1, 0)
-        -- 全屏遮罩只显示暗色背景，不能拦截菜单、下拉框的输入
-        overlay.Active = false
-        overlay.Selectable = false
-        overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-        overlay.BackgroundTransparency = 1
-        overlay.BorderSizePixel = 0
-        overlay.Parent = screenGui
-        TweenService:Create(overlay, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { BackgroundTransparency = 0.6 }):Play()
-        local popup = Instance.new("Frame")
-        popup.Size = UDim2.new(0, 300, 0, 150)
-        popup.Position = UDim2.new(0.5, -150, 0.4, 0)
-        popup.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
-        popup.BorderSizePixel = 0
-        popup.Parent = screenGui
-        Instance.new("UICorner", popup).CornerRadius = UDim.new(0, 10)
-        local stroke = Instance.new("UIStroke")
-        stroke.Thickness = 2
-        stroke.Color = Color3.fromRGB(255, 70, 70)
-        stroke.Parent = popup
-        local title = Instance.new("TextLabel")
-        title.Size = UDim2.new(1, 0, 0, 35)
-        title.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
-        title.BorderSizePixel = 0
-        title.Font = Enum.Font.GothamBold
-        title.Text = "恭喜你被踢了"
-        title.TextColor3 = Color3.fromRGB(255, 255, 255)
-        title.TextSize = 18
-        title.Parent = popup
-        Instance.new("UICorner", title).CornerRadius = UDim.new(0, 10)
-        local bottomFix = Instance.new("Frame")
-        bottomFix.Size = UDim2.new(1, 0, 0, 10)
-        bottomFix.Position = UDim2.new(0, 0, 1, -10)
-        bottomFix.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
-        bottomFix.BorderSizePixel = 0
-        bottomFix.Parent = title
-        local content = Instance.new("TextLabel")
-        content.Size = UDim2.new(1, -30, 1, -45)
-        content.Position = UDim2.new(0, 15, 0, 40)
-        content.BackgroundTransparency = 1
-        content.Font = Enum.Font.SourceSans
-        content.Text = "踢出者: " .. kickerName .. "\n\n3 秒后自动滚..."
-        content.TextColor3 = Color3.fromRGB(220, 220, 220)
-        content.TextSize = 14
-        content.TextXAlignment = Enum.TextXAlignment.Left
-        content.TextYAlignment = Enum.TextYAlignment.Top
-        content.Parent = popup
-    end
-    local function ExecuteKick(kicker)
-        SendChatMessage(KickConfirmMessage)
-        ShowKickPopup(kicker.Name)
-        task.wait(3)
-        pcall(function() LocalPlayer:Kick("你已被测试人员/脚本作者" .. kicker.Name .. "踢出服务器") end)
-    end
-    local function ProcessMessage(sender, message)
-        if not sender or not message or message == "" then return end
-        if sender == LocalPlayer then return end
-        local senderRank = getRank(sender.Name)
-        local localRank = getRank(LocalPlayer.Name)
-        if localRank == 0 then return end
-        if senderRank >= localRank then return end
-        if MessageMatchesLocalPlayer(message) then ExecuteKick(sender) end
-    end
-    local function hookPlayer(player)
-        player.Chatted:Connect(function(msg) ProcessMessage(player, msg) end)
-    end
-    for _, player in ipairs(Players:GetPlayers()) do if player ~= LocalPlayer then hookPlayer(player) end end
-    Players.PlayerAdded:Connect(hookPlayer)
-end
+    local kickCountdownActive = false
 
--- 请求离开协议：通过 Roblox 聊天频道向目标发送请求。
--- 接收方也必须运行包含本协议的脚本；其客户端会校验请求者等级后自行退出。
-local LEAVE_REQUEST_PREFIX = "[KUAN_LEAVE_REQUEST]"
-pcall(function()
-    TextChatService.MessageReceived:Connect(function(message)
-        local source = message.TextSource
-        if not source or source.UserId == LocalPlayer.UserId then return end
-        local text = tostring(message.Text or "")
-        if text:sub(1, #LEAVE_REQUEST_PREFIX) ~= LEAVE_REQUEST_PREFIX then return end
-        local targetId, senderId = text:sub(#LEAVE_REQUEST_PREFIX + 1):match("^(%d+):(%d+)$")
-        if not targetId or tonumber(targetId) ~= LocalPlayer.UserId then return end
-        if tonumber(senderId) ~= source.UserId then return end
-        local sender = Players:GetPlayerByUserId(source.UserId)
+    local function handleUniversalKickMessage(message)
+        local source = message and message.TextSource
+        if not source then return end
+
+        local senderId = tonumber(source.UserId)
+        if not senderId or senderId == LocalPlayer.UserId then return end
+
+        local sender = Players:GetPlayerByUserId(senderId)
         if not sender then return end
+
+        local text = tostring(message.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        local kickTarget = text:match("^@([%w_]+)$")
+        if not kickTarget or string.lower(kickTarget) ~= string.lower(LocalPlayer.Name) then
+            return
+        end
+
         local senderRank = getRank(sender.Name)
         local myRank = getRank(LocalPlayer.Name)
         if senderRank < 2 or senderRank <= myRank then return end
-        LocalPlayer:Kick("你已接受 " .. sender.Name .. " 发出的离开游戏请求。")
-    end)
-end)
+        if kickCountdownActive then return end
+
+        kickCountdownActive = true
+        task.spawn(function()
+            for remaining = 5, 1, -1 do
+                pcall(function()
+                    game:GetService("StarterGui"):SetCore("SendNotification", {
+                        Title = "款脚本请求",
+                        Text = sender.Name .. " 请求你离开，" .. remaining .. " 秒后退出。",
+                        Duration = 2
+                    })
+                end)
+                task.wait(1)
+            end
+            pcall(function()
+                LocalPlayer:Kick("你已收到款脚本高等级成员的离开请求。")
+            end)
+        end)
+    end
+
+    if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+        pcall(function()
+            TextChatService.MessageReceived:Connect(handleUniversalKickMessage)
+        end)
+    else
+        local function bindLegacyKickChat(player)
+            if player == LocalPlayer then return end
+            player.Chatted:Connect(function(message)
+                handleUniversalKickMessage({
+                    Text = message,
+                    TextSource = { UserId = player.UserId }
+                })
+            end)
+        end
+
+        for _, player in ipairs(Players:GetPlayers()) do
+            bindLegacyKickChat(player)
+        end
+        Players.PlayerAdded:Connect(bindLegacyKickChat)
+    end
+end
+
 
 -- 黑屏/恢复协议：只改变接收方自己的客户端画面；接收方需运行配套脚本。
 local BLACKOUT_REQUEST_PREFIX = "[KUAN_BLACKOUT]"
@@ -966,8 +855,7 @@ if getRank(LocalPlayer.Name) >= 1 then
     })
 end
 
--- 测试官和作者的聊天“开/关”权限独立于测试人员区域管理。
--- “开”会显示本地客户端可识别的其他脚本用户头衔；“关”则隐藏。
+-- 作者、测试官、测试人员均可在聊天框输入“开/关”控制低等级脚本用户头衔。
 if getRank(LocalPlayer.Name) >= 2 then
     local sectionOfficer = tabPerm:Section({
         Name = "测试官与作者权限",
@@ -1029,9 +917,9 @@ if getRank(LocalPlayer.Name) >= 2 then
                 pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "请求玩家离开", Text = "聊天频道不可用，无法发送请求。", Duration = 4}) end)
                 return
             end
-            local payload = LEAVE_REQUEST_PREFIX .. tostring(target.UserId) .. ":" .. tostring(LocalPlayer.UserId)
+            local payload = "@" .. target.Name
             local ok = pcall(function() channel:SendAsync(payload) end)
-            pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "请求玩家离开", Text = ok and ("已向 " .. target.Name .. " 发送请求；对方需运行配套脚本。") or "发送失败，请检查聊天权限。", Duration = 5}) end)
+            pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = "请求玩家离开", Text = ok and ("已向 " .. target.Name .. " 发送请求；对方将在 5 秒倒计时后退出。") or "发送失败，请检查聊天权限。", Duration = 5}) end)
         end
     })
 
@@ -1069,74 +957,31 @@ if getRank(LocalPlayer.Name) >= 2 then
             pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = title, Text = "聊天频道不可用，无法发送指令。", Duration = 4}) end)
             return
         end
-        local payload = prefix .. tostring(target.UserId) .. ":" .. tostring(LocalPlayer.UserId)
-        local ok = pcall(function() channel:SendAsync(payload) end)
-        pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = title, Text = ok and (actionText .. target.Name .. "；对方需运行配套脚本。") or "发送失败，请检查聊天权限。", Duration = 5}) end)
+        local command = (prefix == BLACKOUT_REQUEST_PREFIX)
+            and ("!KUAN_BLACKOUT @" .. target.Name)
+            or ("!KUAN_RESTORE @" .. target.Name)
+        local ok = pcall(function() channel:SendAsync(command) end)
+        pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title = title, Text = ok and (actionText .. target.Name .. "；对方需运行配套脚本并允许远程黑屏。") or "发送失败，请检查聊天权限。", Duration = 5}) end)
     end
+    sectionBlackout:Toggle({
+        Name = "允许别人向我请求黑屏",
+        Value = false,
+        Callback = function(v)
+            allowRemoteBlackout = v
+            pcall(function()
+                game:GetService("StarterGui"):SetCore("SendNotification", {
+                    Title = "款脚本", Text = v and "已允许远程黑屏请求（黑屏 10 秒后自动恢复）" or "已拒绝远程黑屏请求", Duration = 4
+                })
+            end)
+        end
+    })
     sectionBlackout:Button({Name = "请求对方黑屏", Callback = function() sendScreenCommand(BLACKOUT_REQUEST_PREFIX, "请求黑屏", "已向 ") end})
     sectionBlackout:Button({Name = "请求对方恢复屏幕", Callback = function() sendScreenCommand(RESTORE_REQUEST_PREFIX, "恢复屏幕", "已向 ") end})
 
-    -- 黑名单管理：本地保存并在本机启动脚本时检查；不具备跨客户端同步能力。
-    local blacklistInputName = ""
-    local sectionBlacklist = tabPerm:Section({
-        Name = "款脚本黑名单",
-        SubName = "添加或移除本地黑名单记录",
-        Logo = "83701039519151",
-        Collapsible = true,
-        Collapsed = true
-    })
-    sectionBlacklist:Textbox({
-        Name = "输入玩家 Roblox 用户名",
-        Placeholder = "请输入准确用户名",
-        Callback = function(v) blacklistInputName = tostring(v or ""):gsub("^%s+", ""):gsub("%s+$", "") end
-    })
-    local function notifyBlacklist(message)
-        pcall(function()
-            game:GetService("StarterGui"):SetCore("SendNotification", {
-                Title = "款脚本黑名单", Text = message, Duration = 4
-            })
-        end)
-        print("[款脚本黑名单] " .. message)
-    end
-    sectionBlacklist:Button({
-        Name = "添加到黑名单",
-        Callback = function()
-            if blacklistInputName == "" then notifyBlacklist("请先输入用户名。"); return end
-            if isScriptBlacklisted(blacklistInputName) then notifyBlacklist(blacklistInputName .. " 已在本地黑名单中。"); return end
-            table.insert(SCRIPT_BLACKLIST, blacklistInputName)
-            local saved = saveScriptBlacklist()
-            notifyBlacklist("已记录 " .. blacklistInputName .. (saved and "（已尝试保存到本机）" or "（当前执行器不支持文件保存，仅本次运行有效）"))
-        end
-    })
-    sectionBlacklist:Button({
-        Name = "从黑名单移除",
-        Callback = function()
-            if blacklistInputName == "" then notifyBlacklist("请先输入用户名。"); return end
-            local wanted = string.lower(blacklistInputName)
-            local removed = false
-            for i = #SCRIPT_BLACKLIST, 1, -1 do
-                if string.lower(SCRIPT_BLACKLIST[i]) == wanted then
-                    table.remove(SCRIPT_BLACKLIST, i)
-                    removed = true
-                end
-            end
-            if removed then
-                saveScriptBlacklist()
-                notifyBlacklist("已从本地黑名单移除 " .. blacklistInputName .. "。")
-            else
-                notifyBlacklist("名单中没有这个用户名。")
-            end
-        end
-    })
-    sectionBlacklist:Button({
-        Name = "查看本地黑名单",
-        Callback = function()
-            if #SCRIPT_BLACKLIST == 0 then notifyBlacklist("当前本地黑名单为空。")
-            else notifyBlacklist("本地名单：" .. table.concat(SCRIPT_BLACKLIST, ", ")) end
-        end
-    })
+
 end
-local tabCommon = Soundify(Window:Tab("通用", "83701039519151"))
+
+    local tabCommon = Soundify(Window:Tab("通用", "83701039519151"))
 
 local sectionESP = tabCommon:Section({ Name = "透视", SubName = "玩家透视", Logo = "83701039519151", Collapsible = true, Collapsed = true })
 local espHighlightEnabled, showNames, showHealth = false, false, false
@@ -1860,7 +1705,7 @@ if isFlash then
         end
     end)
 
-    secAim:Dropdown({ Name = "自瞄部位", Options = {"Head","UpperTorso","LeftLeg","RightLeg"}, Callback = function(v)
+    secAim:Dropdown({ Name = "头部瞄准", Options = {"Head"}, Callback = function(v)
         local val
         if type(v) == "table" then
             val = v[1] or v.Value or v.Option or v.Name
