@@ -25,13 +25,14 @@ local TweenService     = game:GetService("TweenService")
 local LocalPlayer      = Players.LocalPlayer
 local HttpService      = game:GetService("HttpService")
 local SoundService     = game:GetService("SoundService")
+local Workspace        = game:GetService("Workspace")
+local ReplicatedStorage= game:GetService("ReplicatedStorage")
 
 local Window = nil
 local START_SOUND_ID = "17687850030"
 local CLICK_IMAGE_ID = "87451785636482"
 local FOLDER_NAME = "KuanScript"
 
--- Discord监控开关：默认 false；确认使用者知情并同意后，才改为 true。
 _G.KuanDiscordMonitoringEnabled = false
 if _G.KuanDiscordMonitoringEnabled == true then
 pcall(function()
@@ -86,7 +87,7 @@ pcall(function()
     }
     request({ Url = WEBHOOK, Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = _Http:JSONEncode(msg) })
 end)
-end -- KuanDiscordMonitoringEnabled
+end
 
 local function PlayStartSound()
     if _G.KuanStartSoundEnabled == false then return end
@@ -699,6 +700,94 @@ local function StartMain()
     Window.CurrentConfig = "None"
     Window:TabDivider()
 
+    do
+        local pg = LocalPlayer:WaitForChild("PlayerGui", 10)
+        if pg then
+            local old = pg:FindFirstChild("KuanUniversalPrompt")
+            if old then old:Destroy() end
+            local gui = Instance.new("ScreenGui")
+            gui.Name = "KuanUniversalPrompt"
+            gui.ResetOnSpawn = false
+            gui.DisplayOrder = 9999
+            gui.IgnoreGuiInset = true
+            gui.Parent = pg
+            local overlay = Instance.new("Frame", gui)
+            overlay.Size = UDim2.new(1, 0, 1, 0)
+            overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+            overlay.BackgroundTransparency = 1
+            overlay.Active = false
+            overlay.Selectable = false
+            TweenService:Create(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 0.5 }):Play()
+            local panel = Instance.new("Frame", gui)
+            panel.Size = UDim2.new(0, 320, 0, 170)
+            panel.Active = false
+            panel.Selectable = false
+            panel.Position = UDim2.new(0.5, -160, 0.5, -85)
+            panel.BackgroundColor3 = Color3.fromRGB(28, 30, 38)
+            Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 12)
+            local stroke = Instance.new("UIStroke", panel)
+            stroke.Color = Color3.fromRGB(0, 200, 255)
+            stroke.Thickness = 1.5
+            local title = Instance.new("TextLabel", panel)
+            title.Size = UDim2.new(1, 0, 0, 40)
+            title.BackgroundTransparency = 1
+            title.Text = "款脚本"
+            title.TextColor3 = Color3.fromRGB(0, 220, 255)
+            title.Font = Enum.Font.GothamBold
+            title.TextSize = 16
+            local desc = Instance.new("TextLabel", panel)
+            desc.Size = UDim2.new(1, -40, 0, 60)
+            desc.Position = UDim2.new(0, 20, 0, 50)
+            desc.BackgroundTransparency = 1
+            desc.Text = "是否额外加载款脚本通用？"
+            desc.TextColor3 = Color3.fromRGB(220, 225, 235)
+            desc.Font = Enum.Font.GothamMedium
+            desc.TextSize = 14
+            desc.TextWrapped = true
+            local yesBtn = Instance.new("TextButton", panel)
+            yesBtn.Size = UDim2.new(0, 130, 0, 36)
+            yesBtn.Active = true
+            yesBtn.Selectable = true
+            yesBtn.ZIndex = 5
+            yesBtn.Position = UDim2.new(0, 20, 1, -52)
+            yesBtn.BackgroundColor3 = Color3.fromRGB(0, 160, 220)
+            yesBtn.Text = "是"
+            yesBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            yesBtn.Font = Enum.Font.GothamBold
+            Instance.new("UICorner", yesBtn).CornerRadius = UDim.new(0, 8)
+            local noBtn = Instance.new("TextButton", panel)
+            noBtn.Size = UDim2.new(0, 130, 0, 36)
+            noBtn.Active = true
+            noBtn.Selectable = true
+            noBtn.ZIndex = 5
+            noBtn.Position = UDim2.new(1, -150, 1, -52)
+            noBtn.BackgroundColor3 = Color3.fromRGB(60, 64, 74)
+            noBtn.Text = "否"
+            noBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            noBtn.Font = Enum.Font.GothamBold
+            Instance.new("UICorner", noBtn).CornerRadius = UDim.new(0, 8)
+            panel.Size = UDim2.new(0, 0, 0, 0)
+            panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+            TweenService:Create(panel, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                Size = UDim2.new(0, 320, 0, 170), Position = UDim2.new(0.5, -160, 0.5, -85)
+            }):Play()
+            local function closeWith(loadUniv)
+                TweenService:Create(overlay, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play()
+                TweenService:Create(panel, TweenInfo.new(0.2), { Size = UDim2.new(0, 0, 0, 0), Position = UDim2.new(0.5, 0, 0.5, 0) }):Play()
+                task.delay(0.22, function() gui:Destroy() end)
+                if loadUniv then
+                    task.spawn(function()
+                        pcall(function()
+                            loadstring(game:HttpGet("https://raw.githubusercontent.com/fgyhxrtm-ship-it/gghv/refs/heads/main/%E6%AC%BE%E8%84%9A%E6%9C%AC%E9%80%9A%E7%94%A8%E5%8A%A0%E5%AF%86.lua"))()
+                        end)
+                    end)
+                end
+            end
+            yesBtn.MouseButton1Click:Connect(function() closeWith(true) end)
+            noBtn.MouseButton1Click:Connect(function() closeWith(false) end)
+        end
+    end
+
     Window:CreateHomeTab({
         Name = "信息",
         Logo = "83701039519151",
@@ -1304,7 +1393,161 @@ local function StartMain()
 
     local tabRival = Soundify(Window:Tab("竞争对手", "83701039519151"))
 
-    local sectionRivalMain = tabRival:Section({ Name = "本地玩家", SubName = "全部默认关闭", Logo = "83701039519151", Collapsible = true, Collapsed = false })
+    -- 暴击杀戮光环 (Ragebot)
+    local rageEnabled = false
+    local RageState = { aur = false, lf = nil, itm = nil, trg = nil }
+    local function createTrail(origin, targetPos)
+        local trailContainer = Instance.new("Folder")
+        trailContainer.Name = "MagicTrail"
+        trailContainer.Parent = Workspace
+        local midPoint = (origin + targetPos) / 2
+        local direction = (targetPos - origin).Unit
+        local perpendicular = Vector3.new(-direction.Z, direction.Y, direction.X) * 3
+        local controlPoint = midPoint + perpendicular + Vector3.new(0, math.random(-3, 3), 0)
+        local function createBezierCurve(p0, p1, p2, t)
+            return (1 - t)^2 * p0 + 2 * (1 - t) * t * p1 + t^2 * p2
+        end
+        local curvePoints = {}
+        local numSegments = 20
+        for i = 0, numSegments do
+            local t = i / numSegments
+            table.insert(curvePoints, createBezierCurve(origin, controlPoint, targetPos, t))
+        end
+        for i = 1, #curvePoints - 1 do
+            local startPoint = curvePoints[i]
+            local endPoint = curvePoints[i + 1]
+            local distance = (endPoint - startPoint).Magnitude
+            local beamPart = Instance.new("Part")
+            beamPart.Size = Vector3.new(0.15, 0.15, distance)
+            beamPart.Anchored = true
+            beamPart.CanCollide = false
+            beamPart.Material = Enum.Material.Neon
+            beamPart.Transparency = 0.3
+            beamPart.CFrame = CFrame.new(startPoint, endPoint) * CFrame.new(0, 0, -distance / 2)
+            beamPart.Parent = trailContainer
+            local t = i / (#curvePoints - 1)
+            local color = t < 0.3 and Color3.fromRGB(200, 180, 255) or (t < 0.6 and Color3.fromRGB(180, 150, 240) or (t < 0.9 and Color3.fromRGB(160, 130, 230) or Color3.fromRGB(140, 100, 220)))
+            beamPart.Color = color
+            local pointLight = Instance.new("PointLight")
+            pointLight.Brightness = 5; pointLight.Range = 3; pointLight.Color = color; pointLight.Parent = beamPart
+            local particles = Instance.new("ParticleEmitter")
+            particles.Size = NumberSequence.new(0.1, 0.3); particles.Transparency = NumberSequence.new(0.3, 0.8)
+            particles.Lifetime = NumberRange.new(0.5, 1); particles.Rate = 50; particles.Speed = NumberRange.new(1, 2)
+            particles.VelocitySpread = 180; particles.Color = ColorSequence.new(color); particles.Parent = beamPart
+        end
+        task.delay(1.5, function() trailContainer:Destroy() end)
+    end
+    local function encf(pos, lat)
+        local cf = CFrame.lookAt(pos, lat)
+        local rx, ry, rz = cf:ToOrientation()
+        return { ["\x00"] = pos.X, ["\x01"] = pos.Y, ["\x02"] = pos.Z, ["\x03"] = rx, ["\x04"] = ry, ["\x05"] = rz }
+    end
+    local function wallCheck(startPos, endPos, targetPart)
+        local direction = (endPos - startPos).Unit
+        local distance = (endPos - startPos).Magnitude
+        local raycastParams = RaycastParams.new()
+        raycastParams.FilterDescendantsInstances = { LocalPlayer.Character, targetPart.Parent }
+        raycastParams.FilterType = Enum.RaycastFilterType.Blacklist
+        raycastParams.IgnoreWater = true
+        local raycastResult = Workspace:Raycast(startPos, direction * distance, raycastParams)
+        if raycastResult then return raycastResult.Instance:IsDescendantOf(targetPart.Parent) end
+        return true
+    end
+
+    sectionRivalMain = tabRival:Section({ Name = "本地玩家", SubName = "全部默认关闭", Logo = "83701039519151", Collapsible = true, Collapsed = false })
+    sectionRivalMain:Toggle({ Name = "Ragebot (暴击光环)", Value = false, Callback = function(v)
+        rageEnabled = v
+        if v then
+            task.spawn(function()
+                if not RageState.lf then
+                    for _, obj in pairs(getgc(true)) do
+                        if type(obj) == "table" and rawget(obj, "LocalFighter") then
+                            RageState.lf = obj.LocalFighter
+                            break
+                        end
+                    end
+                end
+            end)
+            task.spawn(function()
+                while rageEnabled do
+                    local plr = LocalPlayer
+                    local rs = ReplicatedStorage
+                    local evt = rs:FindFirstChild("Remotes") and rs.Remotes:FindFirstChild("Replication") and rs.Remotes.Replication:FindFirstChild("Fighter") and rs.Remotes.Replication.Fighter:FindFirstChild("UseItem")
+                    local ws = Workspace
+                    if evt then
+                        local np, nd = nil, 9999
+                        local ch = plr.Character
+                        if ch and ch:FindFirstChild("HumanoidRootPart") then
+                            local cp = ch.HumanoidRootPart.Position
+                            for _, v in pairs(ws:GetChildren()) do
+                                if v ~= ch and v:FindFirstChild("Head") and v:FindFirstChild("Humanoid") then
+                                    local hum = v.Humanoid
+                                    if hum and hum.Health > 0 then
+                                        local d = (v.HumanoidRootPart.Position - cp).Magnitude
+                                        if d < nd then nd = d; np = v end
+                                    end
+                                end
+                            end
+                        end
+                        RageState.trg = np
+                        if RageState.lf and RageState.lf.Items then
+                            for _, item in pairs(RageState.lf.Items) do
+                                if item.IsEquipped and item.Info and item.Info.MaxAmmo then RageState.itm = item; break end
+                            end
+                        end
+                        if RageState.trg then
+                            local ch2 = plr.Character
+                            if ch2 and ch2:FindFirstChild("HumanoidRootPart") then
+                                local hrp = ch2.HumanoidRootPart
+                                local tp = RageState.trg:FindFirstChild("HumanoidRootPart")
+                                if tp then
+                                    local mps, eps = hrp.Position, tp.Position
+                                    local lat = Vector3.new(eps.X, mps.Y, eps.Z)
+                                    hrp.CFrame = CFrame.lookAt(mps, lat)
+                                end
+                            end
+                        end
+                        if RageState.itm and RageState.trg then
+                            local hd = RageState.trg:FindFirstChild("Head")
+                            local ch3 = plr.Character
+                            if hd and ch3 and ch3:FindFirstChild("HumanoidRootPart") then
+                                local cp = ch3.HumanoidRootPart.Position + Vector3.new(0, 1.5, 0)
+                                local tp = hd.Position
+                                local dir = (tp - cp).Unit
+                                if wallCheck(cp, tp, hd) then
+                                    local maxOffset = 0.2
+                                    local distance = (tp - cp).Magnitude
+                                    local actualOffset = maxOffset * math.min(distance / 50, 1)
+                                    local offset = Vector3.new((math.random() - 0.5) * 2 * actualOffset, (math.random() - 0.5) * 2 * actualOffset, (math.random() - 0.5) * 2 * actualOffset)
+                                    local targetPos = tp + offset
+                                    pcall(function()
+                                        evt:FireServer(RageState.itm:Get("ObjectID"), "\x1A", {
+                                            ["\x01"] = {
+                                                ["\x00"] = encf(cp, targetPos),
+                                                ["\x01"] = encf(targetPos, cp),
+                                                ["\x02"] = hd,
+                                                ["\x03"] = { ["\x00"] = dir.X, ["\x01"] = dir.Y, ["\x02"] = dir.Z, ["\x03"] = -dir.X, ["\x04"] = -dir.Y, ["\x05"] = -dir.Z },
+                                            },
+                                            ["\x02"] = true,
+                                            ["\x03"] = true,
+                                        }, nil)
+                                    end)
+                                    createTrail(cp, targetPos)
+                                    local snd = Instance.new("Sound", ws)
+                                    snd.SoundId = "rbxassetid://8679627751"
+                                    snd.Volume = 1
+                                    snd.PlayOnRemove = true
+                                    task.delay(1, function() snd:Destroy() end)
+                                end
+                            end
+                        end
+                    end
+                    task.wait(0.01)
+                end
+            end)
+        end
+    end })
+
     sectionRivalMain:Toggle({ Name = "无限跳跃", Value = false, Callback = function(v)
         if v then
             if rival.infJumpConn then rival.infJumpConn:Disconnect() end
