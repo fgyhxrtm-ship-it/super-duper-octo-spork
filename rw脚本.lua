@@ -301,7 +301,7 @@ end
 section3:Button("复制所有信息", function()
   local list = {}
 
-  table.insert(list, "=== JK脚本 - 信息 ===")
+  table.insert(list, "=== rw脚本 - 信息 ===")
   table.insert(list, "用户名: " .. players.LocalPlayer.Name)
   table.insert(list, "显示名称: " .. players.LocalPlayer.DisplayName)
   table.insert(list, "用户ID: " .. players.LocalPlayer.UserId)
