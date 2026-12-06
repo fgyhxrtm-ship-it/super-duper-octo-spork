@@ -8,7 +8,7 @@ _G.KuanClickFxEnabled = _G.KuanClickFxEnabled ~= false
 _G.KuanStartSoundEnabled = _G.KuanStartSoundEnabled ~= false
 
 local success, library = pcall(function()
-    return loadstring(game:HttpGet("https://raw.githubusercontent.com/fgyhxrtm-ship-it/gghv/refs/heads/main/%E6%96%B0UI.lua"))()
+    return loadstring(game:HttpGet("https://raw.githubusercontent.com/fgyhxrtm-ship-it/gghv/refs/heads/main/UI.lua"))()
 end)
 
 if not success then
@@ -130,300 +130,9 @@ UserInputService.InputBegan:Connect(function(input)
     end
 end)
 
-local ScriptUsers = { [LocalPlayer.Name] = true }
-_G.KuanScriptUsers = ScriptUsers
-_G.KuanRefreshTags = nil
-
-local AUTHOR_LIST = { "fuhgtdtfftxrvfhf", "dhjhcxgjk" }
-local TEST_OFFICER_LIST = { "ctyccttvyvv", "Noobplayer4523XD", "wR1P84", "thmost1" }
-local TESTER_LIST = {
-    "gjvhjhh80", "huwen97", "jyfjyf09100352", "64645hxygd", "KuaishouKuan2",
-    "mj_676711451467", "XHZY_SHZYZJ", "WUyangXxX", "sysy78NB", "aa1360051",
-}
-
-local function inList(list, name)
-    local wanted = string.lower(tostring(name or ""))
-    for _, v in ipairs(list) do
-        if string.lower(v) == wanted then return true end
-    end
-    return false
-end
-
-local function getRank(name)
-    if inList(AUTHOR_LIST, name) then return 3 end
-    if inList(TEST_OFFICER_LIST, name) then return 2 end
-    if inList(TESTER_LIST, name) then return 1 end
-    return 0
-end
-
-local function isAdmin(name)  return getRank(name) >= 1 end
-local function isTester(name) return getRank(name) == 2 end
-local function isAuthor(name) return getRank(name) == 3 end
-
-local selfRole
-if isAuthor(LocalPlayer.Name) then selfRole = "款脚本作者"
-elseif isTester(LocalPlayer.Name) then selfRole = "测试官"
-elseif isAdmin(LocalPlayer.Name) then selfRole = "测试人员"
-else selfRole = "款脚本用户" end
-
-local activeTags = {}
-local showHeadTagEnabled = true
-local showOtherTagsEnabled = false
-local allowLowRankTagsEnabled = false
-local restrictLowRankTagEffects = false
-local tagBackgroundEnabled = false
-local tagShimmerEnabled = true
-local tagVerticalShakeEnabled = false
-local tagHorizontalShakeEnabled = false
-
 local activeScriptUsers = { [LocalPlayer.UserId] = true }
-
-local function canSeeTag(myPlayer, targetPlayer)
-    if not myPlayer or not targetPlayer then return false end
-    if targetPlayer == myPlayer then return true end
-    if not showHeadTagEnabled or not showOtherTagsEnabled then return false end
-    if getRank(myPlayer.Name) < 1 then return false end
-    if getRank(targetPlayer.Name) >= getRank(myPlayer.Name) then return false end
-    return activeScriptUsers[targetPlayer.UserId] == true
-end
-
-local function createTag(player)
-    if not showHeadTagEnabled then return end
-    if not player or not player.Character then return end
-    if not canSeeTag(LocalPlayer, player) then return end
-    if activeTags[player] then return end
-    local head = player.Character:FindFirstChild("Head")
-    if not head then return end
-
-    local rank = getRank(player.Name)
-    local mainTitle = "款脚本用户"
-    if rank == 3 then mainTitle = "款脚本作者"
-    elseif rank == 2 then mainTitle = "测试官"
-    elseif rank == 1 then mainTitle = "测试人员" end
-
-    local billboard = Instance.new("BillboardGui")
-    billboard.Name = "KuanAuthorTag"
-    billboard.Size = UDim2.new(0, 185, 0, 52)
-    billboard.StudsOffset = Vector3.new(0, 1.4, 0)
-    billboard.AlwaysOnTop = true
-    billboard.Parent = head
-
-    local bg = Instance.new("Frame")
-    bg.Size = UDim2.new(1, 0, 1, 0)
-    bg.BackgroundColor3 = Color3.fromRGB(10, 5, 16)
-    bg.BackgroundTransparency = 0
-    bg.BorderSizePixel = 0
-    bg.Parent = billboard
-    Instance.new("UICorner", bg).CornerRadius = UDim.new(0, 10)
-
-    local tagBackgroundImage = Instance.new("ImageLabel")
-    tagBackgroundImage.Name = "TagBackgroundImage"
-    tagBackgroundImage.Size = UDim2.new(1, 0, 1, 0)
-    tagBackgroundImage.BackgroundTransparency = 1
-    tagBackgroundImage.BorderSizePixel = 0
-    tagBackgroundImage.Image = "rbxassetid://76786845799745"
-    tagBackgroundImage.ImageTransparency = 0.10
-    tagBackgroundImage.ScaleType = Enum.ScaleType.Crop
-    tagBackgroundImage.Visible = tagBackgroundEnabled
-    tagBackgroundImage.ZIndex = 1
-    tagBackgroundImage.Parent = bg
-    Instance.new("UICorner", tagBackgroundImage).CornerRadius = UDim.new(0, 10)
-
-    local gradStart, gradEnd
-    if rank == 3 then
-        gradStart = Color3.fromRGB(0, 220, 255); gradEnd = Color3.fromRGB(200, 0, 255)
-    elseif rank == 2 then
-        gradStart = Color3.fromRGB(190, 100, 255); gradEnd = Color3.fromRGB(105, 35, 210)
-    elseif rank == 1 then
-        gradStart = Color3.fromRGB(0, 220, 255); gradEnd = Color3.fromRGB(0, 145, 210)
-    else
-        gradStart = Color3.fromRGB(255, 255, 255); gradEnd = Color3.fromRGB(220, 225, 235)
-    end
-
-    local strokeOuter = Instance.new("UIStroke")
-    strokeOuter.Color = Color3.fromRGB(255, 255, 255)
-    strokeOuter.Thickness = 2.5
-    strokeOuter.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    strokeOuter.Parent = bg
-    local strokeOuterGrad = Instance.new("UIGradient")
-    strokeOuterGrad.Color = ColorSequence.new(gradStart, gradEnd)
-    strokeOuterGrad.Rotation = 45
-    strokeOuterGrad.Parent = strokeOuter
-
-    local innerBorder = Instance.new("Frame")
-    innerBorder.Size = UDim2.new(1, -4, 1, -4)
-    innerBorder.Position = UDim2.new(0, 2, 0, 2)
-    innerBorder.BackgroundTransparency = 1
-    innerBorder.BorderSizePixel = 0
-    innerBorder.Parent = bg
-    Instance.new("UICorner", innerBorder).CornerRadius = UDim.new(0, 8)
-    local strokeInner = Instance.new("UIStroke")
-    strokeInner.Color = Color3.fromRGB(255, 255, 255)
-    strokeInner.Thickness = 1
-    strokeInner.Transparency = 0.2
-    strokeInner.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    strokeInner.Parent = innerBorder
-    local strokeInnerGrad = Instance.new("UIGradient")
-    strokeInnerGrad.Color = ColorSequence.new(gradStart, gradEnd)
-    strokeInnerGrad.Rotation = -45
-    strokeInnerGrad.Parent = strokeInner
-
-    local sideBar = Instance.new("Frame")
-    sideBar.Size = UDim2.new(0, 2, 1, -16)
-    sideBar.Position = UDim2.new(0, 6, 0, 8)
-    sideBar.BorderSizePixel = 0
-    sideBar.Parent = bg
-    Instance.new("UICorner", sideBar).CornerRadius = UDim.new(1, 0)
-    local sideBarGrad = Instance.new("UIGradient")
-    sideBarGrad.Color = ColorSequence.new(gradStart, gradEnd)
-    sideBarGrad.Rotation = 90
-    sideBarGrad.Parent = sideBar
-
-    local avatarHolder = Instance.new("Frame")
-    avatarHolder.Size = UDim2.new(0, 34, 0, 34)
-    avatarHolder.Position = UDim2.new(0, 12, 0.5, -17)
-    avatarHolder.BackgroundTransparency = 1
-    avatarHolder.ZIndex = 3
-    avatarHolder.Parent = bg
-
-    local avatar = Instance.new("ImageLabel")
-    avatar.Size = UDim2.new(1, 0, 1, 0)
-    avatar.BackgroundColor3 = Color3.fromRGB(20, 15, 30)
-    avatar.BorderSizePixel = 0
-    avatar.ZIndex = 3
-    avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(player.UserId) .. "&w=100&h=100"
-    avatar.Parent = avatarHolder
-    task.spawn(function()
-        local thumbOk, thumbUrl = pcall(function()
-            local content = Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
-            return content
-        end)
-        if thumbOk and thumbUrl and avatar and avatar.Parent then avatar.Image = thumbUrl end
-    end)
-    Instance.new("UICorner", avatar).CornerRadius = UDim.new(1, 0)
-    local avatarStroke = Instance.new("UIStroke")
-    avatarStroke.Color = Color3.fromRGB(255, 255, 255)
-    avatarStroke.Thickness = 2
-    avatarStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    avatarStroke.Parent = avatar
-    local avatarStrokeGrad = Instance.new("UIGradient")
-    avatarStrokeGrad.Color = ColorSequence.new(gradStart, gradEnd)
-    avatarStrokeGrad.Rotation = 45
-    avatarStrokeGrad.Parent = avatarStroke
-
-    local textContainer = Instance.new("Frame")
-    textContainer.Size = UDim2.new(1, -60, 1, 0)
-    textContainer.Position = UDim2.new(0, 56, 0, 0)
-    textContainer.BackgroundTransparency = 1
-    textContainer.ZIndex = 3
-    textContainer.Parent = bg
-
-    local roleText = Instance.new("TextLabel")
-    roleText.Size = UDim2.new(1, 0, 0, 12)
-    roleText.Position = UDim2.new(0, 0, 0, 6)
-    roleText.BackgroundTransparency = 1
-    roleText.ZIndex = 3
-    roleText.Text = "KUAN SCRIPT USER"
-    roleText.TextColor3 = gradStart
-    roleText.TextSize = 8
-    roleText.Font = Enum.Font.GothamBold
-    roleText.TextXAlignment = Enum.TextXAlignment.Left
-    roleText.Parent = textContainer
-
-    local mainTitleText = Instance.new("TextLabel")
-    mainTitleText.Size = UDim2.new(1, 0, 0, 18)
-    mainTitleText.Position = UDim2.new(0, 0, 0, 17)
-    mainTitleText.BackgroundTransparency = 1
-    mainTitleText.ZIndex = 3
-    mainTitleText.Text = mainTitle
-    mainTitleText.TextColor3 = Color3.fromRGB(255, 255, 255)
-    mainTitleText.TextSize = 13
-    mainTitleText.Font = Enum.Font.GothamBold
-    mainTitleText.TextXAlignment = Enum.TextXAlignment.Left
-    mainTitleText.Parent = textContainer
-
-    local subText = Instance.new("TextLabel")
-    subText.Size = UDim2.new(1, 0, 0, 12)
-    subText.Position = UDim2.new(0, 0, 1, -14)
-    subText.BackgroundTransparency = 1
-    subText.ZIndex = 3
-    subText.Text = player.Name .. "  ONLINE"
-    subText.TextColor3 = Color3.fromRGB(180, 160, 220)
-    subText.TextSize = 9
-    subText.Font = Enum.Font.GothamMedium
-    subText.TextXAlignment = Enum.TextXAlignment.Left
-    subText.Parent = textContainer
-
-    local dotHolder = Instance.new("Frame")
-    dotHolder.Size = UDim2.new(0, 16, 0, 16)
-    dotHolder.Position = UDim2.new(1, -24, 0.5, -8)
-    dotHolder.BackgroundTransparency = 1
-    dotHolder.ZIndex = 3
-    dotHolder.Parent = bg
-
-    local dotOuter = Instance.new("Frame")
-    dotOuter.Size = UDim2.new(1, 0, 1, 0)
-    dotOuter.BackgroundTransparency = 1
-    dotOuter.Parent = dotHolder
-    Instance.new("UICorner", dotOuter).CornerRadius = UDim.new(1, 0)
-    local dotOuterStroke = Instance.new("UIStroke")
-    dotOuterStroke.Color = Color3.fromRGB(255, 255, 255)
-    dotOuterStroke.Thickness = 1
-    dotOuterStroke.Transparency = 0.3
-    dotOuterStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    dotOuterStroke.Parent = dotOuter
-    local dotOuterGrad = Instance.new("UIGradient")
-    dotOuterGrad.Color = ColorSequence.new(gradStart, gradEnd)
-    dotOuterGrad.Parent = dotOuterStroke
-
-    local dotInner = Instance.new("Frame")
-    dotInner.Size = UDim2.new(0, 6, 0, 6)
-    dotInner.Position = UDim2.new(0.5, -3, 0.5, -3)
-    dotInner.BorderSizePixel = 0
-    dotInner.Parent = dotHolder
-    Instance.new("UICorner", dotInner).CornerRadius = UDim.new(1, 0)
-    local dotInnerGrad = Instance.new("UIGradient")
-    dotInnerGrad.Color = ColorSequence.new(gradStart, gradEnd)
-    dotInnerGrad.Parent = dotInner
-
-    local baseTagOffset = Vector3.new(0, 1.4, 0)
-    local tagPhase = math.random() * math.pi * 2
-    local rotConnection
-    rotConnection = RunService.RenderStepped:Connect(function()
-        if not billboard.Parent then rotConnection:Disconnect() return end
-        local lowRankEffectsBlocked = restrictLowRankTagEffects and rank == 0
-        if tagShimmerEnabled and rank == 3 and not lowRankEffectsBlocked then
-            strokeOuterGrad.Rotation = (strokeOuterGrad.Rotation + 1) % 360
-            strokeInnerGrad.Rotation = (strokeInnerGrad.Rotation - 1) % 360
-            avatarStrokeGrad.Rotation = (avatarStrokeGrad.Rotation + 1) % 360
-        end
-        local t = tick() * 2 + tagPhase
-        local dx = (tagHorizontalShakeEnabled and not lowRankEffectsBlocked) and math.cos(t) * 0.045 or 0
-        local dy = (tagVerticalShakeEnabled and not lowRankEffectsBlocked) and math.sin(t) * 0.045 or 0
-        billboard.StudsOffset = baseTagOffset + Vector3.new(dx, dy, 0)
-    end)
-
-    task.spawn(function()
-        while activeTags[player] and dotInner.Parent do
-            TweenService:Create(dotInner, TweenInfo.new(1.2), { BackgroundTransparency = 0.8 }):Play()
-            task.wait(1.2)
-            TweenService:Create(dotInner, TweenInfo.new(1.2), { BackgroundTransparency = 0 }):Play()
-            task.wait(1.2)
-        end
-    end)
-
-    activeTags[player] = billboard
-end
-
-local function clearTag(player)
-    if activeTags[player] then activeTags[player]:Destroy() activeTags[player] = nil end
-end
-
-local function refreshAllTags()
-    for player in pairs(activeTags) do clearTag(player) end
-    for _, player in ipairs(Players:GetPlayers()) do createTag(player) end
-end
-_G.KuanRefreshTags = refreshAllTags
+local SCRIPT_ON_PREFIX = "[KUAN_SCRIPT_ON]"
+local SCRIPT_PING_MESSAGE = "[KUAN_SCRIPT_PING]"
 
 local welcomedJoiners = {}
 
@@ -452,55 +161,26 @@ local function showChatWelcome(player)
     end)
 end
 
-local function showRankWelcomeMessage(player)
+local function showScriptWelcomeMessage(player)
     if not player or player == LocalPlayer then return end
     if activeScriptUsers[player.UserId] ~= true then return end
-    local joiningRank = getRank(player.Name)
-    local localRank = getRank(LocalPlayer.Name)
-    if joiningRank >= localRank then return end
     if welcomedJoiners[player.UserId] then return end
     welcomedJoiners[player.UserId] = true
     showChatWelcome(player)
 end
 
 local function onPlayerJoin(player)
-    showRankWelcomeMessage(player)
-    task.spawn(function()
-        local char = player.Character or player.CharacterAdded:Wait()
-        local head = char:WaitForChild("Head", 5)
-        if head then task.wait(0.1) createTag(player) end
-    end)
-    player.CharacterAdded:Connect(function()
-        clearTag(player); task.wait(0.5); createTag(player)
-    end)
-    player.CharacterRemoving:Connect(function() clearTag(player) end)
+    showScriptWelcomeMessage(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerJoin)
-for _, player in ipairs(Players:GetPlayers()) do task.spawn(function() onPlayerJoin(player) end) end
+for _, player in ipairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer then task.spawn(function() onPlayerJoin(player) end) end
+end
 Players.PlayerRemoving:Connect(function(player)
     welcomedJoiners[player.UserId] = nil
     activeScriptUsers[player.UserId] = nil
-    clearTag(player)
 end)
-
-local function handleTagVisibilityCommand(message)
-    if getRank(LocalPlayer.Name) < 1 then return end
-    local command = tostring(message or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if command == "开" then
-        showOtherTagsEnabled = true; allowLowRankTagsEnabled = true; refreshAllTags()
-        pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title="头衔控制", Text="已开启：显示低等级玩家头衔", Duration=3}) end)
-    elseif command == "关" then
-        showOtherTagsEnabled = false; allowLowRankTagsEnabled = false; refreshAllTags()
-        pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", {Title="头衔控制", Text="已关闭：隐藏低等级玩家头衔", Duration=3}) end)
-    end
-end
-
-local SCRIPT_ON_PREFIX = "[KUAN_SCRIPT_ON]"
-local SCRIPT_PING_MESSAGE = "[KUAN_SCRIPT_PING]"
-local LEAVE_REQUEST_PREFIX = "[KUAN_LEAVE_REQUEST]"
-local BLACKOUT_REQUEST_PREFIX = "[KUAN_BLACKOUT]"
-local RESTORE_REQUEST_PREFIX = "[KUAN_RESTORE]"
 
 local function getGeneralChatChannel()
     local channels = TextChatService:FindFirstChild("TextChannels")
@@ -522,128 +202,23 @@ local function sendProtocolChat(text)
     return sent == true
 end
 
-local blackoutGui = nil
-local blackoutToken = 0
-local allowRemoteBlackout = false
-local kickCountdownActive = false
-
-local function setLocalBlackout(enabled, duration)
-    blackoutToken += 1
-    local token = blackoutToken
-    if not enabled then
-        if blackoutGui then blackoutGui:Destroy() blackoutGui = nil end
-        return
-    end
-    if blackoutGui then blackoutGui:Destroy() end
-    local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui")
-    blackoutGui = Instance.new("ScreenGui")
-    blackoutGui.Name = "KuanScriptBlackout"
-    blackoutGui.IgnoreGuiInset = true
-    blackoutGui.DisplayOrder = 1000000
-    blackoutGui.ResetOnSpawn = false
-    blackoutGui.Parent = playerGui
-    local frame = Instance.new("Frame")
-    frame.Name = "Blackout"
-    frame.Size = UDim2.fromScale(1, 1)
-    frame.BackgroundColor3 = Color3.new(0, 0, 0)
-    frame.BorderSizePixel = 0
-    frame.Parent = blackoutGui
-    task.delay(duration or 10, function()
-        if blackoutToken == token then setLocalBlackout(false) end
-    end)
-end
-
 local function handleIncomingKuanMessage(message)
     local source = message and message.TextSource
     if not source then return end
     local senderId = tonumber(source.UserId)
-    if not senderId then return end
+    if not senderId or senderId == LocalPlayer.UserId then return end
     local text = tostring(message.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
     local sender = Players:GetPlayerByUserId(senderId)
     if not sender then return end
 
     if text == SCRIPT_PING_MESSAGE then
-        if senderId ~= LocalPlayer.UserId then sendProtocolChat(SCRIPT_ON_PREFIX .. tostring(LocalPlayer.UserId)) end
+        sendProtocolChat(SCRIPT_ON_PREFIX .. tostring(LocalPlayer.UserId))
         return
     end
     local announcedUserId = text:match("^%[KUAN_SCRIPT_ON%](%d+)$")
-    if announcedUserId then
-        if tonumber(announcedUserId) == senderId and senderId ~= LocalPlayer.UserId then
-            activeScriptUsers[senderId] = true
-            refreshAllTags()
-            showRankWelcomeMessage(sender)
-        end
-        return
-    end
-
-    if senderId == LocalPlayer.UserId then handleTagVisibilityCommand(text) return end
-
-    local senderRank = getRank(sender.Name)
-    local myRank = getRank(LocalPlayer.Name)
-    if senderRank < 2 or senderRank <= myRank then return end
-
-    local kickTarget = text:match("^@([%w_]+)$")
-    if kickTarget and string.lower(kickTarget) == string.lower(LocalPlayer.Name) then
-        if kickCountdownActive then return end
-        kickCountdownActive = true
-        task.spawn(function()
-            for remaining = 5, 1, -1 do
-                pcall(function()
-                    game:GetService("StarterGui"):SetCore("SendNotification", {
-                        Title = "款脚本请求", Text = sender.Name .. " 请求你离开，" .. remaining .. " 秒后退出。", Duration = 2
-                    })
-                end)
-                task.wait(1)
-            end
-            LocalPlayer:Kick("你已收到款脚本高等级成员的离开请求。")
-        end)
-        return
-    end
-
-    if text:sub(1, #LEAVE_REQUEST_PREFIX) == LEAVE_REQUEST_PREFIX then
-        local targetId, requestSenderId = text:sub(#LEAVE_REQUEST_PREFIX + 1):match("^(%d+):(%d+)$")
-        if tonumber(targetId) == LocalPlayer.UserId and tonumber(requestSenderId) == senderId then
-            LocalPlayer:Kick("你已接受 " .. sender.Name .. " 发出的离开游戏请求。")
-        end
-        return
-    end
-
-    local blackoutTarget = text:match("^!KUAN_BLACKOUT%s+@([%w_]+)$")
-    local restoreTarget = text:match("^!KUAN_RESTORE%s+@([%w_]+)$")
-    if blackoutTarget and string.lower(blackoutTarget) == string.lower(LocalPlayer.Name) then
-        if not allowRemoteBlackout then
-            pcall(function()
-                game:GetService("StarterGui"):SetCore("SendNotification", {
-                    Title = "款脚本", Text = sender.Name .. " 请求黑屏，但你尚未允许远程黑屏。", Duration = 4
-                })
-            end)
-            return
-        end
-        setLocalBlackout(true, 10)
-        pcall(function()
-            game:GetService("StarterGui"):SetCore("SendNotification", {
-                Title = "款脚本", Text = "收到 " .. sender.Name .. " 的黑屏请求，10 秒后自动恢复。", Duration = 4
-            })
-        end)
-        return
-    end
-    if restoreTarget and string.lower(restoreTarget) == string.lower(LocalPlayer.Name) then
-        setLocalBlackout(false)
-        return
-    end
-
-    local prefix, enabled
-    if text:sub(1, #BLACKOUT_REQUEST_PREFIX) == BLACKOUT_REQUEST_PREFIX then
-        prefix, enabled = BLACKOUT_REQUEST_PREFIX, true
-    elseif text:sub(1, #RESTORE_REQUEST_PREFIX) == RESTORE_REQUEST_PREFIX then
-        prefix, enabled = RESTORE_REQUEST_PREFIX, false
-    end
-    if prefix then
-        local targetId, requestSenderId = text:sub(#prefix + 1):match("^(%d+):(%d+)$")
-        if tonumber(targetId) == LocalPlayer.UserId and tonumber(requestSenderId) == senderId then
-            if enabled and not allowRemoteBlackout then return end
-            setLocalBlackout(enabled, 10)
-        end
+    if announcedUserId and tonumber(announcedUserId) == senderId then
+        activeScriptUsers[senderId] = true
+        showScriptWelcomeMessage(sender)
     end
 end
 
@@ -658,7 +233,6 @@ else
     end
     for _, player in ipairs(Players:GetPlayers()) do bindLegacyChat(player) end
     Players.PlayerAdded:Connect(bindLegacyChat)
-    pcall(function() LocalPlayer.Chatted:Connect(handleTagVisibilityCommand) end)
 end
 
 local function StartMain()
@@ -802,139 +376,6 @@ local function StartMain()
             { Title = "14.0版本", Description = "更新了UI、推出了UI特效、添加普通成员关闭头街" },
         },
     })
-
-    local FengYu = Soundify(Window:Tab("内部人员", "83701039519151"))
-    local Feng = FengYu:Section({ Name = "开发人员", SubName = "款脚本团队", Logo = "83701039519151", Collapsible = true, Collapsed = true })
-    Feng:Video({ Video = "rbxassetid://5608337069", Name = "视频哦", AutoPlay = true, Looped = true, Volume = 0.5, AspectRatio = "16:9", Radius = 8 })
-    Feng:Social({ Name = "款脚本创始人", SubName = "若白", SmlName = "QQ", copy = "2838596061", Cbn = "复制", Logo = "rbxassetid://133726756673211" })
-    Feng:Social({ Name = "测试人员", SubName = " Pizza", SmlName = " QQ", copy = "3911763723", Cbn = "复制", Logo = "rbxassetid://74321980638899" })
-    Feng:Social({ Name = "测试人员", SubName = "菜鸟", SmlName = "快手号", copy = "4358864292", Cbn = "复制", Logo = "rbxassetid://101841794686409" })
-    Feng:Social({ Name = "测试人员", SubName = "noob", SmlName = " QQ", copy = "1289069071", Cbn = "复制", Logo = "rbxassetid://97440914928707" })
-    Feng:Social({ Name = "测试人员", SubName = "耄耋", SmlName = " 快手号", copy = "1420771195", Cbn = "复制", Logo = "rbxassetid://80607128221856" })
-    Feng:Social({ Name = "测试官", SubName = "noob45", SmlName = " QQ", copy = "3295626426", Cbn = "复制", Logo = "rbxassetid://118907524255142" })
-    Feng:Social({ Name = "测试官", SubName = "纾苇", SmlName = " QQ", copy = "3528796314", Cbn = "复制", Logo = "rbxassetid://77935840039458" })
-    Feng:Social({ Name = "款脚本群", SubName = "款脚本", SmlName = "QQ群", copy = "1056676792", Cbn = "复制", Logo = "rbxassetid://83701039519151" })
-    Feng:Social({ Name = "殺脚本作者(思师)", SubName = "风御 X", SmlName = "QQ", copy = "1926190957", Cbn = "复制", Logo = "rbxassetid://70554553650974" })
-    Feng:Social({ Name = "殺脚本群", SubName = "殺脚本", SmlName = "QQ群", copy = "958022428", Cbn = "复制", Logo = "rbxassetid://84830962019412" })
-
-    Window:TabDivider()
-
-    local tabPerm = Soundify(Window:Tab(selfRole .. "权限", "83701039519151"))
-    local sectionTag = tabPerm:Section({ Name = selfRole .. "头衔", SubName = "头衔开关与效果", Logo = "83701039519151", Collapsible = true, Collapsed = true })
-    sectionTag:Toggle({ Name = "显示头顶头衔", Value = true, Callback = function(v)
-        showHeadTagEnabled = v
-        if v then refreshAllTags() else for p in pairs(activeTags) do clearTag(p) end end
-    end })
-    if getRank(LocalPlayer.Name) >= 2 then
-        sectionTag:Toggle({ Name = "头衔背景图片", Value = false, Callback = function(v)
-            tagBackgroundEnabled = v
-            for _, billboard in pairs(activeTags) do
-                local image = billboard:FindFirstChild("TagBackgroundImage", true)
-                if image then image.Visible = v end
-            end
-        end })
-    end
-    if getRank(LocalPlayer.Name) == 3 then
-        sectionTag:Toggle({ Name = "流光效果", Value = true, Callback = function(v) tagShimmerEnabled = v end })
-    end
-    sectionTag:Toggle({ Name = "上下震动", Value = false, Callback = function(v) tagVerticalShakeEnabled = v end })
-    sectionTag:Toggle({ Name = "左右震动", Value = false, Callback = function(v) tagHorizontalShakeEnabled = v end })
-
-    if getRank(LocalPlayer.Name) >= 1 then
-        local sectionRegion = tabPerm:Section({ Name = "区域管理", SubName = "位置查看与低等级玩家管理", Logo = "83701039519151", Collapsible = true, Collapsed = true })
-        sectionRegion:Button({
-            Name = "定位自己的位置",
-            Callback = function()
-                local character = LocalPlayer.Character
-                local root = character and character:FindFirstChild("HumanoidRootPart")
-                if not root then
-                    pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "区域管理", Text = "暂时无法获取位置，请确认角色已加载。", Duration = 4 }) end)
-                    return
-                end
-                local pos = root.Position
-                local positionText = string.format("X: %.2f  Y: %.2f  Z: %.2f", pos.X, pos.Y, pos.Z)
-                pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "你当前的位置", Text = positionText, Duration = 8 }) end)
-                print("[款脚本] 你当前的位置: " .. positionText)
-            end
-        })
-        sectionRegion:Toggle({
-            Name = "本地限制低等级头衔特效", Value = false,
-            Callback = function(v) restrictLowRankTagEffects = v; refreshAllTags() end
-        })
-    end
-
-    if getRank(LocalPlayer.Name) >= 2 then
-        local sectionOfficer = tabPerm:Section({ Name = "测试官与作者权限", SubName = "头衔显示管理", Logo = "83701039519151", Collapsible = true, Collapsed = true })
-        sectionOfficer:Button({ Name = "刷新玩家头衔显示", Callback = function() showOtherTagsEnabled = true; allowLowRankTagsEnabled = true; refreshAllTags() end })
-        sectionOfficer:Button({ Name = "关闭其他玩家头衔显示", Callback = function() showOtherTagsEnabled = false; allowLowRankTagsEnabled = false; refreshAllTags() end })
-
-        local leaveRequestTarget = ""
-        local sectionLeaveRequest = tabPerm:Section({ Name = "请求玩家离开", SubName = "对方运行配套脚本时自动同意", Logo = "83701039519151", Collapsible = true, Collapsed = true })
-        sectionLeaveRequest:Textbox({ Name = "输入目标 Roblox 用户名", Placeholder = "请输入准确用户名", Callback = function(v) leaveRequestTarget = tostring(v or ""):gsub("^%s+", ""):gsub("%s+$", "") end })
-        sectionLeaveRequest:Button({
-            Name = "发送离开请求",
-            Callback = function()
-                if leaveRequestTarget == "" then
-                    pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "请求玩家离开", Text = "请先输入用户名。", Duration = 4 }) end)
-                    return
-                end
-                local target = Players:FindFirstChild(leaveRequestTarget)
-                if not target then
-                    pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "请求玩家离开", Text = "当前服务器找不到该玩家。", Duration = 4 }) end)
-                    return
-                end
-                if target == LocalPlayer or getRank(target.Name) >= getRank(LocalPlayer.Name) then
-                    pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "请求玩家离开", Text = "只能请求等级低于自己的玩家。", Duration = 4 }) end)
-                    return
-                end
-                local channel = getGeneralChatChannel()
-                if not channel then
-                    pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "请求玩家离开", Text = "聊天频道不可用，无法发送请求。", Duration = 4 }) end)
-                    return
-                end
-                local ok = pcall(function() channel:SendAsync("@" .. target.Name) end)
-                pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "请求玩家离开", Text = ok and ("已向 " .. target.Name .. " 发送请求；对方将在 5 秒倒计时后退出。") or "发送失败，请检查聊天权限。", Duration = 5 }) end)
-            end
-        })
-
-        local blackoutTargetName = ""
-        local sectionBlackout = tabPerm:Section({ Name = "玩家屏幕管理", SubName = "向低等级配套脚本用户发送黑屏/恢复指令", Logo = "83701039519151", Collapsible = true, Collapsed = true })
-        sectionBlackout:Textbox({ Name = "输入目标 Roblox 用户名", Placeholder = "请输入准确用户名", Callback = function(v) blackoutTargetName = tostring(v or ""):gsub("^%s+", ""):gsub("%s+$", "") end })
-        local function sendScreenCommand(prefix, title, actionText)
-            if blackoutTargetName == "" then
-                pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = title, Text = "请先输入用户名。", Duration = 4 }) end)
-                return
-            end
-            local target = Players:FindFirstChild(blackoutTargetName)
-            if not target then
-                pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = title, Text = "当前服务器找不到该玩家。", Duration = 4 }) end)
-                return
-            end
-            if target == LocalPlayer or getRank(target.Name) >= getRank(LocalPlayer.Name) then
-                pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = title, Text = "只能操作等级低于自己的玩家。", Duration = 4 }) end)
-                return
-            end
-            local channel = getGeneralChatChannel()
-            if not channel then
-                pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = title, Text = "聊天频道不可用，无法发送指令。", Duration = 4 }) end)
-                return
-            end
-            local command = (prefix == BLACKOUT_REQUEST_PREFIX) and ("!KUAN_BLACKOUT @" .. target.Name) or ("!KUAN_RESTORE @" .. target.Name)
-            local ok = pcall(function() channel:SendAsync(command) end)
-            pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = title, Text = ok and (actionText .. target.Name .. "；对方需运行配套脚本并允许远程黑屏。") or "发送失败，请检查聊天权限。", Duration = 5 }) end)
-        end
-        sectionBlackout:Toggle({
-            Name = "允许别人向我请求黑屏", Value = false,
-            Callback = function(v)
-                allowRemoteBlackout = v
-                pcall(function()
-                    game:GetService("StarterGui"):SetCore("SendNotification", { Title = "款脚本", Text = v and "已允许远程黑屏请求（黑屏 10 秒后自动恢复）" or "已拒绝远程黑屏请求", Duration = 4 })
-                end)
-            end
-        })
-        sectionBlackout:Button({ Name = "请求对方黑屏", Callback = function() sendScreenCommand(BLACKOUT_REQUEST_PREFIX, "请求黑屏", "已向 ") end })
-        sectionBlackout:Button({ Name = "请求对方恢复屏幕", Callback = function() sendScreenCommand(RESTORE_REQUEST_PREFIX, "恢复屏幕", "已向 ") end })
-    end
 
     Window:TabDivider()
 
@@ -1631,4 +1072,4 @@ local function StartMain()
     rivalHookDeath()
 end
 
-StartMain()
+StartMain()p
