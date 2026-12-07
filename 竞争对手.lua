@@ -529,7 +529,6 @@ local function StartMain()
     local musicLibrary = {
         { name = "认清现实", id = "rbxassetid://136847919947471" },
         { name = "Passo bem solto", id = "rbxassetid://106185171358009" },
-        { name = "循环小曲", id = "rbxassetid://116273924154778" },
         { name = "索尼克EXE", id = "rbxassetid://131415306381990" },
         { name = "Unhappy", id = "rbxassetid://88523902860927" },
         { name = "凤凰", id = "rbxassetid://77715601943266" },
