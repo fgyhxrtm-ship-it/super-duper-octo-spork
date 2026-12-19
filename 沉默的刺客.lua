@@ -609,4 +609,4 @@ local battleSounds = {
 }
 for _, s in ipairs(battleSounds) do
     sectionBattle:Audio({ Name = s.name, SubName = "梗音效", Audio = s.id, Volume = 0.8, Looped = false, AutoPlay = false, PlayOutsideWindow = false })
-end==
+end
