@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>羊年大吉 · 过年</title>
+  <style>
+    :root{--gold:#ffd700;--gold-2:#ffb347;--red:#e11d1d;--text:#f4f4fc;--muted:#b09a78;--grad:linear-gradient(90deg,#ffd700 0%,#ffb347 40%,#ff6a6a 100%);}
+    *{margin:0;padding:0;box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#070202;color:var(--text);line-height:1.65;overflow-x:hidden;-webkit-font-smoothing:antialiased;position:relative}
+    body.locked{overflow:hidden}
+    body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 50% 0%,rgba(200,25,25,.55) 0%,transparent 55%),radial-gradient(circle at 15% 25%,rgba(255,80,80,.16) 0%,transparent 40%),radial-gradient(circle at 85% 30%,rgba(255,215,0,.13) 0%,transparent 38%),radial-gradient(circle at 50% 85%,rgba(255,140,0,.14) 0%,transparent 45%);animation:glowPulse 6s ease-in-out infinite alternate}
+    @keyframes glowPulse{0%{opacity:.6}100%{opacity:1}}
+    body::after{content:"福";position:fixed;right:-3vw;top:50%;transform:translateY(-50%) rotate(-8deg);font-size:min(46vw,520px);font-weight:900;color:rgba(255,60,60,.045);pointer-events:none;z-index:0;line-height:1;user-select:none}
+
+    .couplet{position:fixed;top:88px;z-index:6;width:34px;padding:10px 0;border-radius:8px;background:linear-gradient(180deg,#c40000,#8f0000);border:2px solid #ffd700;box-shadow:0 0 18px rgba(255,60,30,.55);color:#ffe9a8;font-family:"STKaiti","KaiTi","楷体",serif;font-weight:900;font-size:17px;line-height:1.25;text-align:center;letter-spacing:2px;writing-mode:vertical-rl;text-orientation:upright;pointer-events:none;user-select:none}
+    .couplet.cl{left:10px}
+    .couplet.cr{right:10px}
+    @media(max-width:1100px){.couplet{display:none}}
+
+    #cdOverlay{position:fixed;inset:0;z-index:9999;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(150,14,14,.97) 0%,rgba(10,2,2,.995) 66%),#060101;transition:opacity 1s ease,transform 1s ease,filter 1s ease}
+    #cdOverlay.done{opacity:0;transform:scale(1.25);filter:blur(6px);pointer-events:none}
+    #cdOverlay::before{content:"";position:absolute;width:170vmax;height:170vmax;background:conic-gradient(from 0deg,transparent 0deg,rgba(255,190,60,.10) 55deg,transparent 115deg,rgba(255,80,60,.10) 195deg,transparent 255deg,rgba(255,215,0,.08) 315deg,transparent 360deg);animation:spin 18s linear infinite;pointer-events:none;z-index:0}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #cdOverlay.intro .cd-stage{display:none}
+    #cdOverlay.counting .intro-stage{display:none}
+    .intro-stage{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:0 20px}
+    .intro-emoji{font-size:78px;line-height:1;filter:drop-shadow(0 0 30px rgba(255,180,50,.95));animation:introFloat 2.6s ease-in-out infinite}
+    @keyframes introFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+    .intro-title{font-family:"STKaiti","KaiTi","楷体",serif;font-size:clamp(30px,6vw,52px);font-weight:900;letter-spacing:8px;background:linear-gradient(90deg,#ff6a6a,#ffd700,#ff6a6a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(255,150,50,.9))}
+    .intro-sub{font-size:14px;color:#c9a071;letter-spacing:2px}
+    .intro-btn{margin-top:10px;padding:16px 46px;border-radius:999px;border:none;cursor:pointer;background:linear-gradient(90deg,#ff6a6a,#ffb347,#ffd700);color:#1a0800;font-weight:900;font-size:17px;letter-spacing:3px;box-shadow:0 10px 30px -6px rgba(255,150,50,.95),0 0 30px rgba(255,200,50,.5);transition:transform .25s,box-shadow .25s;animation:btnPulse 2s ease-in-out infinite;font-family:inherit}
+    @keyframes btnPulse{0%,100%{box-shadow:0 10px 30px -6px rgba(255,150,50,.95),0 0 30px rgba(255,200,50,.5)}50%{box-shadow:0 10px 40px -6px rgba(255,200,50,1),0 0 50px rgba(255,150,50,.9)}}
+    .intro-btn:hover{transform:translateY(-3px) scale(1.05)}
+    .intro-btn:active{transform:scale(.98)}
+    .intro-hint{font-size:12px;color:#b8955a;margin-top:6px;letter-spacing:1px}
+    .music-picker{margin-top:8px;padding:12px 20px;border-radius:14px;border:1.5px dashed rgba(255,200,80,.5);background:rgba(255,215,0,.06);color:#ffe9a8;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:.2s;font-family:inherit}
+    .music-picker:hover{background:rgba(255,215,0,.14);border-color:rgba(255,215,0,.85)}
+    .music-picker input{display:none}
+    .music-status{font-size:11.5px;color:#c9a071;letter-spacing:1px;margin-top:4px}
+    .music-status.ok{color:#8fffa6}
+    #cdSparks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+    .cd-lantern{position:absolute;top:-10px;width:70px;z-index:4;pointer-events:none;transform-origin:top center;animation:sway 3.2s ease-in-out infinite alternate}
+    .cd-lantern.cd-l{left:6%}
+    .cd-lantern.cd-r{right:6%;animation-delay:-1.5s}
+    .cd-lantern::before{content:"";position:absolute;top:-36px;left:50%;transform:translateX(-50%);width:2px;height:36px;background:linear-gradient(#ffd700,#a8781a)}
+    @media(max-width:560px){.cd-lantern{width:52px}.cd-lantern .lb{height:60px;font-size:19px}}
+    .lb{width:100%;height:78px;border-radius:50% / 44%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#ffe9a8;text-shadow:0 0 10px rgba(255,210,90,.95);background:radial-gradient(circle at 34% 28%,#ff9a6a,#e51f1f 52%,#8f0d0d);box-shadow:0 0 34px rgba(255,70,30,.85),inset -7px 0 14px rgba(0,0,0,.4),inset 7px 0 14px rgba(255,180,110,.3);position:relative}
+    .lb::before,.lb::after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:30px;height:6px;border-radius:3px;background:linear-gradient(90deg,#b8860b,#ffd700,#b8860b)}
+    .lb::before{top:-4px}.lb::after{bottom:-4px}
+    @keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+    .cd-stage{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px}
+    .cd-ring{position:relative;width:min(70vw,340px);aspect-ratio:1}
+    .cd-ring svg.ringsvg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+    .cd-ring .track{fill:none;stroke:rgba(255,215,0,.13);stroke-width:5}
+    .cd-ring .progress{fill:none;stroke:#ffd700;stroke-width:5;stroke-linecap:round;stroke-dasharray:565.5;stroke-dashoffset:0;animation:ringDrain 10s linear forwards;filter:drop-shadow(0 0 10px rgba(255,200,60,.95))}
+    @keyframes ringDrain{from{stroke-dashoffset:0}to{stroke-dashoffset:565.5}}
+    .cd-orbit{position:absolute;inset:-6%;pointer-events:none;z-index:1}
+    .cd-orbit svg{width:100%;height:100%;display:block;animation:orbit 14s linear infinite}
+    .orbit-ring{fill:none;stroke:rgba(255,205,80,.28);stroke-width:1.6;stroke-dasharray:5 11}
+    @keyframes orbit{to{transform:rotate(360deg)}}
+    .orb-emoji{position:absolute;font-size:clamp(16px,3vw,26px);filter:drop-shadow(0 0 8px rgba(255,180,50,.85));line-height:1}
+    .oe-1{top:-3%;left:50%;transform:translateX(-50%)}
+    .oe-2{top:50%;right:-3%;transform:translateY(-50%)}
+    .oe-3{bottom:-3%;left:50%;transform:translateX(-50%)}
+    .oe-4{top:50%;left:-3%;transform:translateY(-50%)}
+    .cd-num-holder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2}
+    .cd-num{font-family:"STKaiti","KaiTi","楷体",serif;font-size:min(30vw,150px);font-weight:900;line-height:1;background:linear-gradient(180deg,#fff9d0 0%,#ffd700 34%,#ff9a2e 66%,#ff4d2e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(255,190,60,.95)) drop-shadow(0 0 60px rgba(255,80,40,.7));animation:numPop 1s cubic-bezier(.16,.9,.3,1) forwards;position:relative;z-index:2;padding:8px}
+    @keyframes numPop{0%{transform:scale(2.4) rotate(-12deg);opacity:0}18%{transform:scale(1) rotate(0deg);opacity:1}72%{transform:scale(1.03) rotate(0deg);opacity:1}100%{transform:scale(.62) rotate(3deg);opacity:0}}
+    .cd-num.final-num{background:linear-gradient(180deg,#fff0b0 0%,#ff7a2e 38%,#ff2d2d 72%,#c40000 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 26px rgba(255,100,40,1)) drop-shadow(0 0 70px rgba(255,40,20,.9));animation:numPopFinal 1s cubic-bezier(.16,.9,.3,1) forwards,finalShake .16s linear 5}
+    @keyframes numPopFinal{0%{transform:scale(2.8) rotate(-14deg);opacity:0}20%{transform:scale(1) rotate(0deg);opacity:1}68%{transform:scale(1.05) rotate(0deg);opacity:1}100%{transform:scale(.6) rotate(3deg);opacity:0}}
+    @keyframes finalShake{0%,100%{margin-left:0}25%{margin-left:-5px}75%{margin-left:5px}}
+    #cdOverlay.final::before{background:conic-gradient(from 0deg,transparent 0deg,rgba(255,90,40,.18) 55deg,transparent 115deg,rgba(255,40,20,.18) 195deg,transparent 255deg,rgba(255,120,40,.14) 315deg,transparent 360deg)}
+    #cdOverlay.final{background:radial-gradient(circle at 50% 45%,rgba(185,18,18,.98) 0%,rgba(12,2,2,.995) 66%),#060101}
+    .cd-auspicious{position:relative;z-index:4;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:0;min-height:78px}
+    .cd-auspicious.show{animation:ausIn 1s ease-out forwards}
+    @keyframes ausIn{0%{opacity:0;transform:translateY(10px) scale(.9)}28%{opacity:1;transform:translateY(0) scale(1.05)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-6px) scale(1.02)}}
+    .cd-auspicious .aw{font-family:"STKaiti","KaiTi","楷体",serif;font-size:clamp(22px,5vw,42px);font-weight:900;letter-spacing:6px;background:linear-gradient(90deg,#ff6a6a,#ffd700,#ff6a6a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(255,170,50,.85))}
+    .cd-auspicious .as{font-size:12.5px;color:#c9a071;letter-spacing:3px}
+    .cd-title{position:relative;z-index:4;font-size:clamp(15px,2.8vw,20px);font-weight:900;letter-spacing:5px;background:linear-gradient(90deg,#ff6a6a,#ffd700,#ff6a6a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,150,50,.8))}
+    .cd-sub{position:relative;z-index:4;font-size:11.5px;color:#c9a071;letter-spacing:2px}
+
+    #fwCanvas{position:fixed;inset:0;z-index:100;pointer-events:none;display:none}
+    #blessLayer{position:fixed;inset:0;z-index:110;pointer-events:none;overflow:hidden}
+    .bless-word{position:fixed;white-space:nowrap;font-weight:900;font-family:"STKaiti","KaiTi","楷体",serif;letter-spacing:3px;background:linear-gradient(180deg,#fff9d0,#ffd700 45%,#ff8a2e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(255,190,60,.95)) drop-shadow(0 0 26px rgba(255,80,40,.6));transform:translate(-50%,-50%) scale(.4);opacity:0;animation:blessPop 1.8s cubic-bezier(.16,.9,.3,1) forwards}
+    @keyframes blessPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-4deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.14) rotate(0deg)}34%{transform:translate(-50%,-50%) scale(1)}74%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.92)}}
+    .greet{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:120;pointer-events:none;white-space:nowrap;font-size:clamp(22px,5.6vw,60px);font-weight:900;letter-spacing:4px;background:linear-gradient(180deg,#fff6c9,#ffd700 45%,#ff8a2e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(255,190,60,.95)) drop-shadow(0 0 60px rgba(255,80,40,.7));display:none;animation:greetIn 3.4s ease-out forwards}
+    @keyframes greetIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-58%) scale(1.12)}}
+
+    .falling-layer{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+    .falling-text{position:absolute;top:-100px;white-space:nowrap;font-weight:900;letter-spacing:1px;opacity:0;animation:fallDown linear forwards;text-shadow:0 0 20px rgba(255,180,50,.9),0 0 40px rgba(255,80,40,.5);background:linear-gradient(90deg,#ff6a6a,#ffd700,#ffb347,#ff6a6a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(255,200,0,.6))}
+    .falling-text.emoji-type{background:none;-webkit-background-clip:unset;background-clip:unset;color:#fff;filter:drop-shadow(0 0 12px rgba(255,170,50,.85))}
+    @keyframes fallDown{0%{transform:translateY(0) rotate(0deg) scale(.9);opacity:0}8%{opacity:1}60%{transform:translateY(65vh) rotate(5deg) scale(1)}88%{opacity:1}100%{transform:translateY(112vh) rotate(-4deg) scale(1.06);opacity:0}}
+    .sparkle{position:fixed;border-radius:50%;pointer-events:none;z-index:39;animation:sparkleFade 2s ease-in-out infinite}
+    @keyframes sparkleFade{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1.4)}}
+    .redpacket{position:absolute;top:-90px;width:58px;height:78px;border-radius:10px;background:linear-gradient(160deg,#ff4d4d,#c40000 60%,#8f0000);border:2px solid #ffd700;box-shadow:0 0 22px rgba(255,60,30,.75),inset 0 0 12px rgba(255,215,0,.35);cursor:pointer;pointer-events:auto;animation:packetFall linear forwards;display:flex;align-items:center;justify-content:center;color:#ffe9a8;font-weight:900;font-size:20px;text-shadow:0 0 8px rgba(255,210,90,.95);user-select:none}
+    .redpacket::before{content:"";position:absolute;top:0;left:0;right:0;height:34px;border-radius:8px 8px 50% 50%;background:linear-gradient(180deg,#ffd700,#ff9a2e);opacity:.95}
+    .redpacket::after{content:"";position:absolute;top:26px;left:50%;transform:translateX(-50%) rotate(45deg);width:16px;height:16px;background:#ffd700;border-radius:3px;box-shadow:0 0 12px rgba(255,200,50,.9)}
+    .redpacket span{position:relative;z-index:2;margin-top:18px}
+    .gold-ingot{position:absolute;top:-70px;width:64px;height:44px;cursor:pointer;pointer-events:auto;animation:packetFall linear forwards;filter:drop-shadow(0 0 14px rgba(255,200,50,.95));user-select:none}
+    .gold-ingot svg{width:100%;height:100%;display:block}
+    .firecracker{position:absolute;top:-110px;width:30px;height:96px;cursor:pointer;pointer-events:auto;animation:packetFall linear forwards;user-select:none;filter:drop-shadow(0 0 12px rgba(255,80,40,.85))}
+    .firecracker .fc-body{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:18px;height:66px;border-radius:8px;background:repeating-linear-gradient(180deg,#e11d1d 0 8px,#ffd700 8px 12px,#b30000 12px 20px);border:1.5px solid #ffd700;box-shadow:inset 0 0 8px rgba(0,0,0,.4)}
+    .firecracker .fc-fuse{position:absolute;left:50%;top:2px;transform:translateX(-50%);width:2px;height:14px;background:linear-gradient(#fff2b0,#ff8a2e);border-radius:2px}
+    .firecracker .fc-cap{position:absolute;left:50%;top:0;transform:translateX(-50%);width:10px;height:6px;border-radius:50%;background:#ffd700;box-shadow:0 0 8px #ffd700}
+    @keyframes packetFall{0%{transform:translateY(0) rotate(0deg);opacity:0}8%{opacity:1}85%{opacity:1}100%{transform:translateY(115vh) rotate(12deg);opacity:0}}
+    .fu-drop{position:absolute;top:-80px;width:52px;height:52px;cursor:pointer;pointer-events:auto;animation:packetFall linear forwards;user-select:none;display:flex;align-items:center;justify-content:center;font-family:"STKaiti","KaiTi","楷体",serif;font-size:34px;font-weight:900;color:#fff2b0;background:radial-gradient(circle at 35% 30%,#ff5a5a,#c40000 60%,#8f0000);border:2px solid #ffd700;border-radius:10px;box-shadow:0 0 18px rgba(255,60,30,.7);transform:rotate(0deg);filter:drop-shadow(0 0 8px rgba(255,200,50,.8))}
+    .click-bless{position:fixed;z-index:140;pointer-events:none;white-space:nowrap;font-weight:900;font-family:"STKaiti","KaiTi","楷体",serif;letter-spacing:2px;font-size:clamp(18px,3.5vw,28px);background:linear-gradient(180deg,#fff9d0,#ffd700 45%,#ff8a2e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(255,190,60,.95)) drop-shadow(0 0 28px rgba(255,80,40,.65));transform:translate(-50%,-50%) scale(.5);opacity:0;animation:clickBlessPop 1.4s cubic-bezier(.16,.9,.3,1) forwards}
+    @keyframes clickBlessPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-4deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(0deg)}70%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-85%) scale(.92)}}
+    .click-spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:139;animation:clickSpark .7s ease-out forwards}
+    @keyframes clickSpark{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2)}}
+    .fc-blast{position:fixed;z-index:138;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#fff6c9 0%,#ffd700 25%,#ff6a2a 55%,rgba(255,60,30,0) 72%);animation:fcBlast .7s ease-out forwards}
+    @keyframes fcBlast{0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}55%{opacity:.95;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+    .fc-smoke{position:fixed;z-index:137;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,220,180,.55),rgba(120,80,60,.15) 60%,transparent 75%);animation:fcSmoke 1.1s ease-out forwards}
+    @keyframes fcSmoke{0%{opacity:.8;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(-50%,-90%) scale(1.8)}}
+    .tap-spark{position:fixed;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:136;animation:tapSpark .8s ease-out forwards}
+    @keyframes tapSpark{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.15)}}
+
+    @media(max-width:620px){.intro-emoji{font-size:58px}.intro-btn{padding:14px 36px;font-size:15px}.redpacket{width:48px;height:66px;font-size:17px}.gold-ingot{width:52px;height:36px}.firecracker{width:24px;height:80px}.fu-drop{width:44px;height:44px;font-size:28px}}
+  </style>
+</head>
+<body class="locked">
+
+<audio id="bgmAudio" loop preload="auto" style="display:none"></audio>
+
+<div class="couplet cl">羊年大吉迎新岁</div>
+<div class="couplet cr">财源滚滚贺丰年</div>
+
+<div id="cdOverlay" class="counting">
+  <canvas id="cdSparks"></canvas>
+  <div class="cd-lantern cd-l"><div class="lb">福</div></div>
+  <div class="cd-lantern cd-r"><div class="lb">春</div></div>
+
+  <div class="cd-stage">
+    <div class="cd-ring">
+      <svg class="ringsvg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="track" cx="100" cy="100" r="90"></circle>
+        <circle class="progress" cx="100" cy="100" r="90"></circle>
+      </svg>
+      <div class="cd-orbit">
+        <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="orbit-ring" cx="100" cy="100" r="96"/></svg>
+        <span class="orb-emoji oe-1">🐑</span>
+        <span class="orb-emoji oe-2">🧧</span>
+        <span class="orb-emoji oe-3">🐑</span>
+        <span class="orb-emoji oe-4">🏮</span>
+      </div>
+      <div class="cd-num-holder" id="cdNumHolder"></div>
+    </div>
+    <div class="cd-auspicious" id="cdAuspicious"></div>
+    <div class="cd-title">🐑 羊年大吉 🐑</div>
+    <div class="cd-sub">烟花祝福秀即将开始</div>
+  </div>
+</div>
+
+<canvas id="fwCanvas"></canvas>
+<div id="blessLayer"></div>
+<div class="greet" id="greet">🐑 羊年大吉 · 三阳开泰 🎉</div>
+<div class="falling-layer" id="fallingLayer"></div>
+
+<script>
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  let soundEngine = null;
+  class SoundEngine {
+    constructor() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) { console.warn('[Sound] AudioContext not supported'); return; }
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.85;
+      this.master.connect(this.ctx.destination);
+      this.muted = false;
+      this.musicOn = false;
+      this._melodyTimer = null; this._bassTimer = null; this._drumTimer = null; this._chordTimer = null;
+    }
+    unlock() {
+      if(!this.ctx) return Promise.resolve();
+      if(this.ctx.state === 'suspended') return this.ctx.resume().catch(() => {});
+      return Promise.resolve();
+    }
+    setMuted(m) {
+      this.muted = m;
+      if(this.ctx){
+        const now = this.ctx.currentTime;
+        this.master.gain.cancelScheduledValues(now);
+        this.master.gain.setTargetAtTime(m ? 0.0001 : 0.85, now, 0.05);
+      }
+      const bgm = document.getElementById('bgmAudio');
+      if(bgm) bgm.muted = m;
+    }
+    tone(freq, dur, type, vol, when) {
+      if(!this.ctx) return;
+      const t = when || this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol || 0.2, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    }
+    marimba(freq, dur, vol, when) {
+      if(!this.ctx) return;
+      const t = when || this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const osc2 = this.ctx.createOscillator();
+      const g = this.ctx.createGain(); const g2 = this.ctx.createGain();
+      osc.type = 'triangle'; osc2.type = 'square';
+      osc.frequency.setValueAtTime(freq, t); osc2.frequency.setValueAtTime(freq * 2, t);
+      g2.gain.value = 0.14;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol || 0.18, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g); osc2.connect(g2); g2.connect(g); g.connect(this.master);
+      osc.start(t); osc2.start(t); osc.stop(t + dur + 0.02); osc2.stop(t + dur + 0.02);
+    }
+    drum(when, vol) {
+      if(!this.ctx) return;
+      const t = when || this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(120, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.13);
+      g.gain.setValueAtTime(vol || 0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      osc.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + 0.22);
+    }
+    hat(when) {
+      if(!this.ctx) return;
+      const t = when || this.ctx.currentTime;
+      const len = Math.floor(this.ctx.sampleRate * 0.05);
+      const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+      const src = this.ctx.createBufferSource(); src.buffer = buffer;
+      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+      const g = this.ctx.createGain(); g.gain.value = 0.06;
+      src.connect(hp); hp.connect(g); g.connect(this.master);
+      src.start(t);
+    }
+    chord(freqs, dur, vol, when) {
+      if(!this.ctx) return;
+      const t = when || this.ctx.currentTime;
+      freqs.forEach((f) => {
+        const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol / freqs.length, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g); g.connect(this.master);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      });
+    }
+    tick(idx, total) {
+      const critical = idx >= total - 4;
+      this.tone(critical ? 990 : 740, 0.08, 'sine', critical ? 0.22 : 0.16);
+      if(critical) this.tone(1480, 0.05, 'triangle', 0.08);
+    }
+    boom(vol) {
+      if(!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const len = Math.floor(this.ctx.sampleRate * 0.6);
+      const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i = 0; i < len; i++){
+        const decay = Math.pow(1 - i / len, 2.6);
+        data[i] = (Math.random() * 2 - 1) * decay;
+      }
+      const src = this.ctx.createBufferSource(); src.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter(); filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(3000, now);
+      filter.frequency.exponentialRampToValueAtTime(160, now + 0.55);
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(vol || 0.38, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+      src.connect(filter); filter.connect(g); g.connect(this.master);
+      src.start(now);
+    }
+    whoosh() {
+      if(!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(1400, now + 0.5);
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.045, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      osc.connect(g); g.connect(this.master);
+      osc.start(now); osc.stop(now + 0.6);
+    }
+    crackle() {
+      if(!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const dur = 0.5;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i = 0; i < len; i++){
+        const n = (Math.random() < 0.06) ? (Math.random() * 2 - 1) : 0;
+        data[i] = n * Math.pow(1 - i / len, 1.5);
+      }
+      const src = this.ctx.createBufferSource(); src.buffer = buffer;
+      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
+      const g = this.ctx.createGain(); g.gain.value = 0.28;
+      src.connect(hp); hp.connect(g); g.connect(this.master);
+      src.start(now);
+    }
+    fanfare() {
+      if(!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+      notes.forEach((f, i) => this.marimba(f, 1.0, 0.18, now + i * 0.08));
+      for(let i = 0; i < 6; i++){ this.drum(now + i * 0.13, 0.25); if(i % 2 === 1) this.hat(now + i * 0.13); }
+      this.chord([261.63, 329.63, 392.00], 2.2, 0.16, now);
+      setTimeout(() => { if(soundEngine) soundEngine.boom(0.45); }, 400);
+    }
+    startMusic() {
+      if(!this.ctx || this.musicOn) return;
+      this.musicOn = true;
+      const C5 = 523.25, D5 = 587.33, E5 = 659.25, G5 = 783.99, A5 = 880.00, C6 = 1046.50;
+      const C4 = 261.63, G4 = 392.00, A4 = 440.00, E4 = 329.63;
+      const melody = [
+        E5,G5,A5,G5,E5,D5,C5,D5, E5,G5,A5,G5,E5,D5,C5,D5,
+        G5,A5,C6,A5,G5,E5,D5,E5, G5,A5,G5,E5,D5,C5,D5,E5,
+        E5,E5,G5,A5,G5,E5,D5,C5, E5,E5,G5,E5,D5,C5,D5,E5,
+        G5,G5,A5,G5,E5,D5,C5,D5, E5,G5,E5,D5,C5,D5,E5,G5
+      ];
+      let idx = 0;
+      this._melodyTimer = setInterval(() => {
+        if(!this.musicOn || !this.ctx) return;
+        const f = melody[idx % melody.length];
+        this.marimba(f, 0.30, 0.20);
+        if(idx % 4 === 0) this.marimba(f * 2, 0.16, 0.07);
+        idx++;
+      }, 160);
+      const bassNotes = [C4, G4, A4, E4, C4, G4, A4, E4];
+      let bIdx = 0;
+      this._bassTimer = setInterval(() => {
+        if(!this.musicOn || !this.ctx) return;
+        this.tone(bassNotes[bIdx % bassNotes.length], 0.55, 'triangle', 0.11);
+        bIdx++;
+      }, 640);
+      let dIdx = 0;
+      this._drumTimer = setInterval(() => {
+        if(!this.musicOn || !this.ctx) return;
+        this.drum(undefined, 0.20);
+        if(dIdx % 2 === 1) this.hat();
+        dIdx++;
+      }, 320);
+      const chords = [[C4, E4, G4], [G4, C5, E5], [A4, C5, E5], [E4, G4, C5]];
+      let cIdx = 0;
+      this._chordTimer = setInterval(() => {
+        if(!this.musicOn || !this.ctx) return;
+        this.chord(chords[cIdx % chords.length], 2.4, 0.13);
+        cIdx++;
+      }, 2560);
+    }
+    stopMusic() {
+      this.musicOn = false;
+      if(this._melodyTimer) clearInterval(this._melodyTimer);
+      if(this._bassTimer) clearInterval(this._bassTimer);
+      if(this._drumTimer) clearInterval(this._drumTimer);
+      if(this._chordTimer) clearInterval(this._chordTimer);
+    }
+  }
+
+  const BLESSINGS = [
+    '羊年大吉','三阳开泰','万事如意','岁岁平安','恭喜发财','福到啦','团圆美满','吉祥如意','好运连连','心想事成',
+    '财源广进','招财进宝','日进斗金','金玉满堂','财运亨通','黄金万两','八方来财','富贵吉祥','大吉大利','生意兴隆',
+    '年年有余','五福临门','横财就手','金元宝到手','红包拿来','花开富贵','竹报平安','步步高升','鹏程万里','一帆风顺'
+  ];
+  let blessCooldown = 0;
+  const blessLayer = document.getElementById('blessLayer');
+  function spawnBlessing(x, y){
+    const now = performance.now();
+    if(now < blessCooldown) return;
+    blessCooldown = now + 420;
+    const word = pick(BLESSINGS);
+    const el = document.createElement('div');
+    el.className = 'bless-word';
+    el.textContent = word;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.style.fontSize = rand(16, 28) + 'px';
+    blessLayer.appendChild(el);
+    setTimeout(() => el.remove(), 1900);
+  }
+  function popClickBless(x, y, text){
+    const el = document.createElement('div');
+    el.className = 'click-bless';
+    el.textContent = text;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+    for(let i = 0; i < 10; i++){
+      const s = document.createElement('div');
+      s.className = 'click-spark';
+      const a = Math.random() * Math.PI * 2;
+      const dist = rand(30, 90);
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      s.style.setProperty('--dx', Math.cos(a) * dist + 'px');
+      s.style.setProperty('--dy', Math.sin(a) * dist + 'px');
+      const c = pick(['#ffd700','#ff6a6a','#ffb347','#fff2b0']);
+      s.style.background = c; s.style.boxShadow = '0 0 10px ' + c;
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 800);
+    }
+  }
+  function tapSpark(x, y){
+    for(let i = 0; i < 6; i++){
+      const s = document.createElement('div');
+      s.className = 'tap-spark';
+      const a = Math.random() * Math.PI * 2;
+      const dist = rand(18, 56);
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      s.style.setProperty('--dx', Math.cos(a) * dist + 'px');
+      s.style.setProperty('--dy', Math.sin(a) * dist + 'px');
+      const c = pick(['#ffd700','#ff6a6a','#ffb347','#fff2b0']);
+      s.style.background = c; s.style.boxShadow = '0 0 8px ' + c;
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 900);
+    }
+  }
+
+  /* ================= 烟花系统 ================= */
+  let fireworksOn = false, burstUntil = 0, spawnTimer = 0, shakeAmount = 0, shakeX = 0, shakeY = 0;
+  const fwCanvas = document.getElementById('fwCanvas');
+  const fwCtx = fwCanvas.getContext('2d');
+  let FW = 0, FH = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const rockets = [], particles = [], flashes = [];
+  function resizeCanvas(){
+    FW = window.innerWidth; FH = window.innerHeight;
+    fwCanvas.width = FW * DPR; fwCanvas.height = FH * DPR;
+    fwCanvas.style.width = FW + 'px'; fwCanvas.style.height = FH + 'px';
+    fwCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  function addShake(v){ shakeAmount = Math.min(shakeAmount + v, 14); }
+  function Rocket(){
+    this.x = rand(FW * 0.12, FW * 0.88); this.y = FH + 8;
+    this.targetY = rand(FH * 0.10, FH * 0.42);
+    this.vx = rand(-0.8, 0.8); this.vy = -(FH - this.targetY) / rand(40, 60);
+    this.hue = rand(0, 360); this.trail = []; this.alive = true; this.frames = 0;
+    this.type = pick(['chrys','chrys','willow','ring','double','crackle']);
+  }
+  Rocket.prototype.update = function(){
+    this.frames++;
+    this.trail.push({ x: this.x, y: this.y });
+    if(this.trail.length > 7) this.trail.shift();
+    this.x += this.vx; this.y += this.vy; this.vy *= 0.985;
+    if(this.y <= this.targetY || this.frames > 75){ this.alive = false; explode(this.x, this.y, this.hue, this.type); }
+  };
+  Rocket.prototype.draw = function(){
+    const t = this.trail;
+    if(t.length > 1){
+      fwCtx.beginPath(); fwCtx.moveTo(t[0].x, t[0].y);
+      for(let i = 1; i < t.length; i++) fwCtx.lineTo(t[i].x, t[i].y);
+      fwCtx.strokeStyle = 'hsla(' + this.hue + ',100%,72%,.5)'; fwCtx.lineWidth = 2; fwCtx.stroke();
+    }
+    fwCtx.beginPath(); fwCtx.arc(this.x, this.y, 2.6, 0, Math.PI * 2);
+    fwCtx.fillStyle = 'hsl(' + this.hue + ',100%,85%)'; fwCtx.fill();
+  };
+  function explode(x, y, hue, type){
+    const mobile = FW < 620;
+    const count = mobile ? 55 : 85;
+    const count2 = Math.floor(count * 1.2);
+    if(type === 'willow'){
+      for(let i = 0; i < count; i++){
+        const a = (i / count) * Math.PI * 2; const sp = rand(2.2, 5.8);
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.2, decay: rand(0.004, 0.007), hue: hue + rand(-14, 14), size: rand(2.4, 3.8), gravity: 0.12, drag: 0.986, flicker: false });
+      }
+    } else if(type === 'ring'){
+      for(let i = 0; i < count; i++){
+        const a = (i / count) * Math.PI * 2; const sp = 5.4;
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.2, decay: rand(0.008, 0.012), hue: hue, size: rand(2.4, 3.8), gravity: 0.012, drag: 0.992, flicker: false });
+      }
+    } else if(type === 'double'){
+      const innerHue = (hue + 140) % 360;
+      for(let i = 0; i < count; i++){
+        const a = (i / count) * Math.PI * 2; const sp = rand(4.5, 7.0);
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.2, decay: 0.009, hue: hue, size: rand(2.4, 3.6), gravity: 0.03, drag: 0.99, flicker: Math.random() < 0.25 });
+        const sp2 = sp * 0.5;
+        particles.push({ x, y, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, life: 1.2, decay: 0.011, hue: innerHue, size: rand(2.2, 3.2), gravity: 0.03, drag: 0.99, flicker: false });
+      }
+    } else if(type === 'crackle'){
+      for(let i = 0; i < count2; i++){
+        const a = rand(0, Math.PI * 2); const sp = rand(2.2, 8.2);
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.2, decay: rand(0.012, 0.018), hue: hue + rand(-22, 22), size: rand(2.2, 3.4), gravity: 0.05, drag: 0.982, flicker: true });
+      }
+      if(soundEngine) soundEngine.crackle();
+    } else {
+      for(let i = 0; i < count; i++){
+        const a = (i / count) * Math.PI * 2 + rand(-0.05, 0.05); const sp = rand(4.2, 9.0);
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.2, decay: rand(0.008, 0.014), hue: hue + rand(-28, 28), size: rand(2.4, 3.8), gravity: 0.055, drag: 0.987, flicker: Math.random() < 0.3 });
+      }
+    }
+    flashes.push({ x, y, r: rand(90, 170), life: 1, hue });
+    if(soundEngine) soundEngine.boom(0.3);
+    addShake(type === 'crackle' ? 5 : 3.5);
+    if(Math.random() < 0.72) spawnBlessing(x, y);
+    if(particles.length > 1600) particles.splice(0, particles.length - 1600);
+  }
+  function loop(){
+    if(!fireworksOn) return;
+    requestAnimationFrame(loop);
+    if(shakeAmount > 0.05){
+      shakeX = (Math.random() - 0.5) * shakeAmount;
+      shakeY = (Math.random() - 0.5) * shakeAmount;
+      shakeAmount *= 0.86;
+    } else { shakeX = 0; shakeY = 0; shakeAmount = 0; }
+    fwCtx.globalCompositeOperation = 'destination-out';
+    fwCtx.fillStyle = 'rgba(0,0,0,0.10)';
+    fwCtx.fillRect(0, 0, FW, FH);
+    fwCtx.globalCompositeOperation = 'lighter';
+    const now = performance.now();
+    spawnTimer--;
+    if(spawnTimer <= 0){
+      const inBurst = now < burstUntil;
+      spawnTimer = inBurst ? 6 : 26;
+      rockets.push(new Rocket());
+      if(soundEngine && Math.random() < 0.55) soundEngine.whoosh();
+      if(inBurst && Math.random() < 0.5) rockets.push(new Rocket());
+    }
+    fwCtx.save(); fwCtx.translate(shakeX, shakeY);
+    for(let i = rockets.length - 1; i >= 0; i--){
+      const r = rockets[i]; r.update();
+      if(!r.alive){ rockets.splice(i, 1); continue; }
+      r.draw();
+    }
+    for(let i = particles.length - 1; i >= 0; i--){
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.vx *= p.drag; p.vy *= p.drag; p.life -= p.decay;
+      if(p.life <= 0){ particles.splice(i, 1); continue; }
+      const lifeClamped = Math.min(1, p.life);
+      const a = lifeClamped * (p.flicker ? (Math.random() < 0.45 ? 0.35 : 1) : 1);
+      const sz = p.size * (0.6 + lifeClamped * 0.6);
+      if(sz < 2.4){
+        fwCtx.fillStyle = 'hsla(' + p.hue + ',100%,' + (60 + lifeClamped * 25) + '%,' + a + ')';
+        fwCtx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+      } else {
+        fwCtx.beginPath(); fwCtx.arc(p.x, p.y, sz, 0, Math.PI * 2);
+        fwCtx.fillStyle = 'hsla(' + p.hue + ',100%,' + (60 + lifeClamped * 25) + '%,' + a + ')'; fwCtx.fill();
+      }
+    }
+    for(let i = flashes.length - 1; i >= 0; i--){
+      const f = flashes[i]; f.life -= 0.06;
+      if(f.life <= 0){ flashes.splice(i, 1); continue; }
+      const rad = f.r * (1 - f.life * 0.55);
+      const g = fwCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rad);
+      g.addColorStop(0, 'hsla(' + f.hue + ',100%,88%,' + (f.life * 0.55) + ')');
+      g.addColorStop(1, 'hsla(' + f.hue + ',100%,70%,0)');
+      fwCtx.fillStyle = g; fwCtx.beginPath(); fwCtx.arc(f.x, f.y, rad, 0, Math.PI * 2); fwCtx.fill();
+    }
+    fwCtx.restore();
+  }
+  function startFireworks(){
+    if(fireworksOn) return;
+    fireworksOn = true; fwCanvas.style.display = 'block';
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    let n = 0;
+    const rapid = setInterval(() => {
+      rockets.push(new Rocket());
+      if(soundEngine) soundEngine.whoosh();
+      n++;
+      if(n >= 14) clearInterval(rapid);
+    }, 110);
+    burstUntil = performance.now() + 11000;
+    loop();
+  }
+  function showGreet(){
+    const g = document.getElementById('greet');
+    g.style.display = 'block';
+    setTimeout(() => g.remove(), 3800);
+  }
+
+  let fallingStarted = false;
+  function startFalling(){
+    if(fallingStarted) return;
+    fallingStarted = true;
+    const layer = document.getElementById('fallingLayer');
+    const items = [
+      { t:'羊年大吉', type:'text' }, { t:'三阳开泰', type:'text' }, { t:'喜气洋洋', type:'text' },
+      { t:'万事如意', type:'text' }, { t:'岁岁平安', type:'text' }, { t:'恭喜发财', type:'text' },
+      { t:'福', type:'text' }, { t:'春', type:'text' },
+      { t:'🐑', type:'emoji' }, { t:'🐑', type:'emoji' }, { t:'🧧', type:'emoji' }, { t:'🏮', type:'emoji' },
+      { t:'🎆', type:'emoji' }, { t:'🎇', type:'emoji' }, { t:'🧨', type:'emoji' }, { t:'✨', type:'emoji' }, { t:'🎊', type:'emoji' }
+    ];
+    const trackCount = 6; const trackWidth = 100 / trackCount; let trackIndex = 0;
+    function spawn(){
+      const item = pick(items); const track = trackIndex % trackCount; trackIndex++;
+      const baseLeft = track * trackWidth + 1.5;
+      const maxOffset = Math.max(0, trackWidth - 7);
+      const leftPercent = baseLeft + Math.random() * maxOffset * 0.7;
+      const el = document.createElement('div');
+      el.className = 'falling-text' + (item.type === 'emoji' ? ' emoji-type' : '');
+      el.textContent = item.t;
+      el.style.left = leftPercent + '%';
+      el.style.fontSize = item.type === 'emoji' ? (Math.random() * 12 + 26) + 'px' : (Math.random() * 8 + 17) + 'px';
+      el.style.animationDuration = (Math.random() * 5 + 11) + 's';
+      layer.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+    spawn(); setInterval(spawn, 720);
+
+    let firecrackerStopped = false;
+    const WEALTH_BLESS = ['恭喜发财','财源广进','招财进宝','日进斗金','金玉满堂','财运亨通','黄金万两','八方来财','富贵吉祥','大吉大利','红包拿来','金元宝到手','花开富贵','竹报平安'];
+
+    function spawnRedPacket(){
+      const el = document.createElement('div');
+      el.className = 'redpacket';
+      el.innerHTML = '<span>福</span>';
+      el.style.left = rand(2, 92) + '%';
+      el.style.animationDuration = rand(7, 12) + 's';
+      el.style.width = rand(48, 66) + 'px';
+      el.style.height = rand(66, 86) + 'px';
+      el.style.fontSize = rand(16, 24) + 'px';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rect = el.getBoundingClientRect();
+        popClickBless(rect.left + rect.width / 2, rect.top + rect.height / 2, pick(WEALTH_BLESS));
+        el.remove();
+      });
+      layer.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+    function spawnGoldIngot(){
+      const el = document.createElement('div');
+      el.className = 'gold-ingot';
+      el.innerHTML = `<svg viewBox="0 0 64 44" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c9"/><stop offset="0.45" stop-color="#ffd700"/><stop offset="1" stop-color="#ff9a2e"/></linearGradient></defs><path d="M6 30 Q10 12 22 14 Q32 2 42 14 Q54 12 58 30 Q58 40 32 40 Q6 40 6 30 Z" fill="url(#g1)" stroke="#fff2b0" stroke-width="1.5"/><ellipse cx="32" cy="28" rx="18" ry="6" fill="#ffe27a" opacity="0.85"/><path d="M18 28 Q32 36 46 28" fill="none" stroke="#b8860b" stroke-width="2" opacity="0.6"/></svg>`;
+      el.style.left = rand(2, 92) + '%';
+      el.style.animationDuration = rand(6, 11) + 's';
+      el.style.width = rand(52, 72) + 'px';
+      el.style.height = rand(36, 50) + 'px';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rect = el.getBoundingClientRect();
+        popClickBless(rect.left + rect.width / 2, rect.top + rect.height / 2, pick(['金元宝到手','恭喜发财','招财进宝','财源广进','日进斗金','黄金万两']));
+        el.remove();
+      });
+      layer.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+    function spawnFuDrop(){
+      const el = document.createElement('div');
+      el.className = 'fu-drop';
+      el.textContent = '福';
+      el.style.left = rand(2, 92) + '%';
+      el.style.animationDuration = rand(7, 12) + 's';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rect = el.getBoundingClientRect();
+        popClickBless(rect.left + rect.width / 2, rect.top + rect.height / 2, pick(['福到啦','五福临门','福星高照','福如东海','恭喜发财']));
+        el.remove();
+      });
+      layer.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+    function spawnFirecracker(){
+      if(firecrackerStopped) return;
+      const el = document.createElement('div');
+      el.className = 'firecracker';
+      el.innerHTML = '<div class="fc-cap"></div><div class="fc-fuse"></div><div class="fc-body"></div>';
+      el.style.left = rand(3, 92) + '%';
+      el.style.animationDuration = rand(6, 10) + 's';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        firecrackerStopped = true;
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        el.remove();
+        document.querySelectorAll('.firecracker').forEach(n => n.remove());
+        let count = 0;
+        const maxCount = 4;
+        function bang(){
+          count++;
+          const blast = document.createElement('div');
+          blast.className = 'fc-blast';
+          blast.style.left = cx + 'px'; blast.style.top = cy + 'px';
+          blast.style.width = rand(100, 150) + 'px'; blast.style.height = rand(100, 150) + 'px';
+          document.body.appendChild(blast);
+          setTimeout(() => blast.remove(), 800);
+          const smoke = document.createElement('div');
+          smoke.className = 'fc-smoke';
+          smoke.style.left = cx + 'px'; smoke.style.top = cy + 'px';
+          smoke.style.width = rand(80, 120) + 'px'; smoke.style.height = rand(80, 120) + 'px';
+          document.body.appendChild(smoke);
+          setTimeout(() => smoke.remove(), 1200);
+          popClickBless(cx + rand(-20, 20), cy + rand(-20, 20), pick(['鞭炮一响黄金万两','恭喜发财','招财进宝','财源广进','日进斗金']));
+          if(soundEngine){ soundEngine.whoosh(); soundEngine.boom(0.45); }
+          if(count < maxCount) setTimeout(bang, rand(260, 420));
+        }
+        setTimeout(bang, 260);
+      });
+      layer.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+
+    for(let i = 0; i < 4; i++) setTimeout(spawnRedPacket, i * 250);
+    for(let i = 0; i < 2; i++) setTimeout(spawnGoldIngot, 400 + i * 300);
+    for(let i = 0; i < 2; i++) setTimeout(spawnFirecracker, 700 + i * 400);
+    for(let i = 0; i < 2; i++) setTimeout(spawnFuDrop, 900 + i * 350);
+    setInterval(() => {
+      if(Math.random() < 0.6) spawnRedPacket();
+      if(Math.random() < 0.46) spawnGoldIngot();
+      if(!firecrackerStopped && Math.random() < 0.4) spawnFirecracker();
+      if(Math.random() < 0.3) spawnFuDrop();
+    }, 900);
+  }
+  let sparklesStarted = false;
+  function initSparkles(){
+    if(sparklesStarted) return;
+    sparklesStarted = true;
+    for(let i = 0; i < 20; i++){
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 2) + 's';
+      s.style.animationDuration = (Math.random() * 1.5 + 1.5) + 's';
+      const size = Math.random() * 5 + 3;
+      s.style.width = size + 'px'; s.style.height = size + 'px';
+      const c = Math.random() < 0.5 ? '#ffd700' : '#ff6a6a';
+      s.style.background = c; s.style.boxShadow = '0 0 ' + (8 + Math.random() * 10) + 'px ' + c;
+      document.body.appendChild(s);
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    tapSpark(e.clientX, e.clientY);
+  });
+
+  (function initCountdown(){
+    const overlay = document.getElementById('cdOverlay');
+    const holder = document.getElementById('cdNumHolder');
+    const ausEl = document.getElementById('cdAuspicious');
+    const sparkCanvas = document.getElementById('cdSparks');
+    let sparksRunning = true;
+    const sparkCtx = sparkCanvas.getContext('2d');
+    let SW = 0, SH = 0, SDPR = Math.min(window.devicePixelRatio || 1, 2);
+    const bgSparks = [], burstParticles = [];
+    function resizeSparks(){
+      SW = window.innerWidth; SH = window.innerHeight;
+      sparkCanvas.width = SW * SDPR; sparkCanvas.height = SH * SDPR;
+      sparkCanvas.style.width = SW + 'px'; sparkCanvas.style.height = SH + 'px';
+      sparkCtx.setTransform(SDPR, 0, 0, SDPR, 0, 0);
+    }
+    resizeSparks(); window.addEventListener('resize', resizeSparks);
+    function spawnBgSpark(){
+      if(bgSparks.length > 55) return;
+      bgSparks.push({ x: rand(0, SW), y: SH + 10, vx: rand(-0.4, 0.4), vy: rand(-2.2, -0.9), life: 1, decay: rand(0.004, 0.009), size: rand(1, 2.4), hue: Math.random() < 0.55 ? 45 : 12, flicker: Math.random() < 0.4 });
+    }
+    function spawnBurst(cx, cy, isFinal){
+      const count = isFinal ? 50 : 34;
+      for(let i = 0; i < count; i++){
+        const a = (i / count) * Math.PI * 2 + rand(-0.12, 0.12);
+        const sp = rand(3, 8.5) * (isFinal ? 1.3 : 1);
+        burstParticles.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: rand(0.012, 0.022), hue: isFinal ? rand(0, 28) : rand(28, 62), size: rand(2, 4.6), gravity: 0.04, drag: 0.97 });
+      }
+      if(burstParticles.length > 220) burstParticles.splice(0, burstParticles.length - 220);
+    }
+    function sparkLoop(){
+      if(!sparksRunning) return;
+      requestAnimationFrame(sparkLoop);
+      sparkCtx.clearRect(0, 0, SW, SH);
+      sparkCtx.globalCompositeOperation = 'lighter';
+      if(Math.random() < 0.55) spawnBgSpark();
+      for(let i = bgSparks.length - 1; i >= 0; i--){
+        const s = bgSparks[i]; s.x += s.vx; s.y += s.vy; s.vy *= 0.997; s.life -= s.decay;
+        if(s.life <= 0 || s.y < -20){ bgSparks.splice(i, 1); continue; }
+        const a = s.life * (s.flicker ? (Math.random() < 0.5 ? 0.5 : 1) : 1);
+        sparkCtx.beginPath(); sparkCtx.arc(s.x, s.y, s.size * s.life, 0, Math.PI * 2);
+        sparkCtx.fillStyle = 'hsla(' + s.hue + ',100%,' + (62 + s.life * 20) + '%,' + a + ')'; sparkCtx.fill();
+      }
+      for(let i = burstParticles.length - 1; i >= 0; i--){
+        const p = burstParticles[i]; p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.vx *= p.drag; p.vy *= p.drag; p.life -= p.decay;
+        if(p.life <= 0){ burstParticles.splice(i, 1); continue; }
+        const sz = p.size * p.life;
+        if(sz < 1.8){ sparkCtx.fillStyle = 'hsla(' + p.hue + ',100%,65%,' + p.life + ')'; sparkCtx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz); }
+        else { sparkCtx.beginPath(); sparkCtx.arc(p.x, p.y, sz, 0, Math.PI * 2); sparkCtx.fillStyle = 'hsla(' + p.hue + ',100%,65%,' + p.life + ')'; sparkCtx.fill(); }
+      }
+    }
+    sparkLoop();
+    const steps = [
+      { num:'十', word:'十全十美', sub:'十方来财' }, { num:'九', word:'九九同心', sub:'久久安康' },
+      { num:'八', word:'八面威风', sub:'八方来福' }, { num:'七', word:'七星高照', sub:'七彩祥云' },
+      { num:'六', word:'六六大顺', sub:'六合同春' }, { num:'五', word:'五福临门', sub:'五谷丰登' },
+      { num:'四', word:'四季平安', sub:'四海升平' }, { num:'三', word:'三阳开泰', sub:'三羊开泰' },
+      { num:'二', word:'双喜临门', sub:'喜气洋洋' }, { num:'一', word:'一帆风顺', sub:'一元复始' },
+      { num:'零', word:'羊年大吉', sub:'三阳开泰' }
+    ];
+    function getRingCenter(){
+      const ring = overlay.querySelector('.cd-ring');
+      if(!ring) return { x: SW / 2, y: SH / 2 };
+      const r = ring.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    function renderCount(i){
+      const step = steps[i]; const isFinal = i >= steps.length - 4;
+      holder.innerHTML = '';
+      const el = document.createElement('div');
+      el.className = 'cd-num' + (isFinal ? ' final-num' : '');
+      el.textContent = step.num; holder.appendChild(el);
+      ausEl.classList.remove('show');
+      ausEl.innerHTML = '<span class="aw">' + step.word + '</span><span class="as">· ' + step.sub + ' ·</span>';
+      void ausEl.offsetWidth; ausEl.classList.add('show');
+      const c = getRingCenter(); spawnBurst(c.x, c.y, isFinal);
+      if(isFinal) overlay.classList.add('final'); else overlay.classList.remove('final');
+      if(soundEngine) soundEngine.tick(i, steps.length);
+    }
+    let startTime = 0, currentIdx = -1, counting = false;
+    function tickLoop(){
+      if(!counting) return;
+      const elapsed = Date.now() - startTime;
+      const idx = Math.min(Math.floor(elapsed / 1000), steps.length - 1);
+      if(idx !== currentIdx){ currentIdx = idx; renderCount(idx); }
+      if(idx < steps.length - 1) requestAnimationFrame(tickLoop);
+      else setTimeout(finish, 850);
+    }
+    function startCountdown(){
+      if(counting) return;
+      counting = true;
+      overlay.classList.remove('intro'); overlay.classList.add('counting');
+      startTime = Date.now(); tickLoop();
+    }
+    function finish(){
+      counting = false; sparksRunning = false;
+      overlay.classList.add('done');
+      setTimeout(() => { overlay.style.display = 'none'; }, 1000);
+      document.body.classList.remove('locked');
+      if(soundEngine) soundEngine.fanfare();
+      startFireworks(); startFalling(); showGreet(); initSparkles();
+    }
+
+    function initAudio() {
+      try {
+        if(!soundEngine) soundEngine = new SoundEngine();
+        soundEngine.unlock().catch(() => {});
+      } catch(e) {}
+    }
+    initAudio();
+    setTimeout(startCountdown, 100);
+  })();
+</script>
+</body>
+</html>
